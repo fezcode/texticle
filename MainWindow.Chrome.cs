@@ -57,6 +57,7 @@ public sealed partial class MainWindow
 
     private void ConfigureChrome()
     {
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Texticle.ico"));
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(DragSurface);
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Collapsed;

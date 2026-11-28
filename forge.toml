@@ -7,7 +7,7 @@
 
 [app]
 name    = "Texticle"
-version = "0.1.1"
+version = "0.1.2"
 id      = "com.fezcode.texticle"
 icon    = "Assets/Texticle.ico"
 
@@ -19,7 +19,7 @@ comments    = "A quiet text editor with folder workspaces and live search"
 
 [ui]
 # available themes: glass, huh, console, mica
-theme        = "mica"
+theme        = "glass"
 window_title = "Texticle ${app.version} Setup"
 
 [install]

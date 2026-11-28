@@ -49,9 +49,9 @@ If another program changes a file while you have it open, Texticle asks whether 
 | Toggle sidebar / focus mode | Ctrl+B / F11 |
 | Open Settings | Ctrl+, |
 
-## Run on Windows
+## Install
 
-Download the x64 build from the [releases page](https://github.com/fezcode/texticle/releases/latest). It includes the .NET and Windows App SDK runtimes.
+Download `Texticle-Setup-<version>.exe` from the [latest release](https://github.com/fezcode/Texticle/releases/latest) and run it on Windows x64. The installer includes the .NET and Windows App SDK runtimes.
 
 ## Build
 
@@ -66,3 +66,16 @@ To open the repository itself as a workspace with this README in a tab, pass bot
 ```powershell
 dotnet run --project Texticle.csproj -- . README.md
 ```
+
+```powershell
+.\build.ps1        # self-contained publish into dist\win-x64
+.\installer.ps1    # publish + Forge installer into dist\installer
+.\version.ps1      # check version consistency
+```
+
+Requires the .NET 10 SDK, and the sibling [Forge](https://github.com/fezcode/Forge)
+toolkit for the installer.
+
+## License
+
+MIT, see [LICENSE.txt](LICENSE.txt).

@@ -1,0 +1,105 @@
+# Texticle installer -- built with Forge (https://github.com/fezcode/Forge)
+#
+#   .\installer.ps1                publish + build dist/installer/Texticle-Setup-<version>.exe
+#
+# Keep [app] version in step with <Version> in Texticle.csproj (use .\version.ps1).
+# Everything else reads it back as ${app.version}.
+
+[app]
+name    = "Texticle"
+version = "0.1.0"
+id      = "com.fezcode.texticle"
+icon    = "Assets/Texticle.ico"
+
+[meta]
+publisher   = "Fezcode"
+homepage    = "https://github.com/fezcode/Texticle"
+support_url = "https://github.com/fezcode/Texticle/issues"
+comments    = "A quiet text editor with folder workspaces and live search"
+
+[ui]
+# available themes: glass, huh, console, mica
+theme        = "mica"
+window_title = "Texticle ${app.version} Setup"
+
+[install]
+default_dir = "${LOCALAPPDATA}/Programs/Texticle"
+
+[uninstall]
+keep = []
+
+# Preferences (font, theme, open workspace) live here. A plain uninstall keeps
+# them; "Also remove my settings and data" (--purge-settings) deletes them.
+settings_dirs = ["${LOCALAPPDATA}/Texticle"]
+
+[[steps]]
+type  = "welcome"
+title = "Texticle ${app.version}"
+body  = "This wizard will install Texticle ${app.version} on your computer.\n\nTexticle is a quiet text editor for Windows: open a folder as a workspace, keep files in tabs, and search across everything as you type.\n\nClick Next to continue."
+
+[[steps]]
+type  = "license"
+title = "License Agreement"
+body  = "Texticle is released under the MIT License. Please review the terms below before continuing."
+file  = "LICENSE.txt"
+
+[[steps]]
+type  = "folder"
+title = "Select Folder"
+body  = "Choose where to install Texticle ${app.version}."
+
+[[steps]]
+type  = "shortcuts"
+title = "Select Optional Tasks"
+body  = "Check the items you would like the installer to perform."
+
+[[steps]]
+type  = "install"
+title = "Installing..."
+body  = "Copying files to your system."
+
+[[steps]]
+type  = "finish"
+title = "Installation Complete"
+body  = "Texticle has been installed successfully.\n\nYour preferences live in %LOCALAPPDATA%\\Texticle and stay there if you ever uninstall, unless you ask for them to go too.\n\nClick Finish to close the installer."
+
+[[steps.launches]]
+kind    = "app"
+target  = "${INSTALLDIR}/Texticle.exe"
+label   = "Open Texticle"
+checked = true
+
+# Application payload -- the self-contained publish folder.
+[[dirs]]
+src = "dist/win-x64"
+dst = "${INSTALLDIR}"
+
+[[shortcuts]]
+target   = "${INSTALLDIR}/Texticle.exe"
+location = "${DESKTOP}/Texticle.lnk"
+name     = "Texticle"
+icon     = "${INSTALLDIR}/Texticle.exe"
+label    = "Create Desktop Shortcut"
+optional = true
+default  = true
+
+[[shortcuts]]
+target   = "${INSTALLDIR}/Texticle.exe"
+location = "${STARTMENU}/Texticle/Texticle.lnk"
+name     = "Texticle"
+icon     = "${INSTALLDIR}/Texticle.exe"
+label    = "Create Start Menu Entry"
+optional = true
+default  = true
+
+[[registry]]
+hive  = "HKCU"
+key   = "Software\\Fezcode\\Texticle"
+value = "InstallDir"
+data  = "${INSTALLDIR}"
+
+[[registry]]
+hive  = "HKCU"
+key   = "Software\\Fezcode\\Texticle"
+value = "Version"
+data  = "${app.version}"

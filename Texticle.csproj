@@ -9,15 +9,22 @@
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <WindowsAppSdkDeploymentManagerInitialize>false</WindowsAppSdkDeploymentManagerInitialize>
+    <!-- Single source of truth for the version; version.ps1 keeps forge.toml in step. -->
+    <Version>0.1.0</Version>
+    <Company>Fezcode</Company>
+    <Product>Texticle</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\Texticle.ico</ApplicationIcon>
-    <Version>0.1.0</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The window icon is loaded from disk at runtime (MainWindow.Chrome.cs). -->
+    <Content Include="Assets\Texticle.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Remove="Assets\Texticle.png" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
-    <None Update="Assets\Texticle.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="IncludeCompiledWinUIResources" AfterTargets="ComputeFilesToPublish">
     <ItemGroup>

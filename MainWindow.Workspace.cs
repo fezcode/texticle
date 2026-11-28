@@ -17,7 +17,7 @@ public sealed record WorkspaceEntry(string Path, bool Directory)
 public sealed partial class MainWindow
 {
     private sealed record Preferences(string? Folder, bool Wrap, int FontSize, string Theme, int Glass = 65,
-        string? FontFamily = null, uint AppColor = 0x9F8EEF, bool SpellCheck = false);
+        string? FontFamily = null, uint AppColor = 0x9F8EEF, bool SpellCheck = false, bool LineNumbers = false);
     private static readonly string preferencesFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Texticle", "preferences.json");
     private string? workspacePath;
     private FileSystemWatcher? watcher;
@@ -35,6 +35,7 @@ public sealed partial class MainWindow
                 fontSize = Math.Clamp(settings.FontSize, EditorOptions.MinSize, EditorOptions.MaxSize);
                 fontName = string.IsNullOrWhiteSpace(settings.FontFamily) ? EditorOptions.DefaultFont : settings.FontFamily;
                 spellCheck = settings.SpellCheck;
+                showLineNumbers = settings.LineNumbers;
                 uint rgb = settings.AppColor;
                 accent = Windows.UI.Color.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
                 glassAmount = Math.Clamp(settings.Glass, 0, 100);
@@ -56,7 +57,7 @@ public sealed partial class MainWindow
             Directory.CreateDirectory(Path.GetDirectoryName(preferencesFile)!);
             uint rgb = (uint)((accent.R << 16) | (accent.G << 8) | accent.B);
             File.WriteAllText(temporary, JsonSerializer.Serialize(new Preferences(workspacePath, wrap, fontSize, Root.RequestedTheme.ToString(),
-                glassAmount, fontName, rgb, spellCheck)));
+                glassAmount, fontName, rgb, spellCheck, showLineNumbers)));
             File.Move(temporary, preferencesFile, true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }

@@ -183,6 +183,8 @@ public sealed partial class MainWindow : Window
         }
         AutomationProperties.SetName(editor, doc.Name + " editor");
         ApplyEditorOptions(editor);
+        editor.Loaded += (_, _) => { if (displayed == doc) UpdateGutter(); };
+        editor.TextChanging += (_, _) => { if (displayed == doc) indexedLength = -1; };
         editor.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) =>
         {
             if (displayed == doc && doc.ShowStartSurface) BeginWriting();
@@ -208,7 +210,7 @@ public sealed partial class MainWindow : Window
             doc.Notify();
             if (displayed != doc) return;
             UpdateTitle();
-            analysisTimer.Stop(); analysisTimer.Start();
+            if (!analysisTimer.IsEnabled) analysisTimer.Start();
         };
         editor.SelectionChanged += (_, _) =>
         {
@@ -230,8 +232,9 @@ public sealed partial class MainWindow : Window
         if (DocumentsList.SelectedItem is not EditorDocument doc) return;
         ClearMatch();
         displayed = doc;
-        EditorHost.Children.Clear();
-        EditorHost.Children.Add(doc.Editor);
+        SetGutterScroll(null);
+        EditorSlot.Children.Clear();
+        EditorSlot.Children.Add(doc.Editor);
         SetPanel(StartSurface, doc.ShowStartSurface);
         UpdateTitle(); Analyze(); RevealDocument();
         FocusEditor();
@@ -253,9 +256,12 @@ public sealed partial class MainWindow : Window
     private void Analyze()
     {
         if (displayed is not { } doc) return;
-        var result = DocumentText.Analyze(doc.Editor.Text);
+        var text = doc.Editor.Text;
+        var result = DocumentText.Analyze(text);
         lines = result.Lines;
-        StatsLabel.Text = $"{result.Words:N0} {(result.Words == 1 ? "word" : "words")}";
+        indexedLength = text.Length;
+        StatsLabel.Text = $"{lines.Count:N0} {(lines.Count == 1 ? "line" : "lines")} · {result.Words:N0} {(result.Words == 1 ? "word" : "words")}";
+        UpdateGutter();
         OutlineList.Items.Clear();
         foreach (var h in result.Headings)
             OutlineList.Items.Add(new TextBlock { Text = h.Title, Tag = h, FontSize = 13,
@@ -299,7 +305,11 @@ public sealed partial class MainWindow : Window
 
     private void Cycle(int delta) => DocumentsList.SelectedIndex = (DocumentsList.SelectedIndex + documents.Count + delta) % documents.Count;
     private void Zoom(int delta) { fontSize = Math.Clamp(fontSize + delta, EditorOptions.MinSize, EditorOptions.MaxSize); ApplyEditorOptions(); SavePreferences(); }
-    private void ApplyEditorOptions() { foreach (var document in documents) ApplyEditorOptions(document.Editor); }
+    private void ApplyEditorOptions()
+    {
+        foreach (var document in documents) ApplyEditorOptions(document.Editor);
+        UpdateGutter();
+    }
     private void ApplyEditorOptions(TextBox editor)
     {
         editor.FontSize = fontSize;
@@ -310,7 +320,7 @@ public sealed partial class MainWindow : Window
     }
 
     private void NewClick(object sender, RoutedEventArgs e) { if (!busy) NewDocument(); }
-    private void BeginWriting() { ActiveDocument.ShowStartSurface = false; SetPanel(StartSurface, false); FocusEditor(); }
+    private void BeginWriting() { ActiveDocument.ShowStartSurface = false; SetPanel(StartSurface, false); UpdateGutter(); FocusEditor(); }
     private void StartWritingClick(object sender, RoutedEventArgs e) => BeginWriting();
     private async void QuickOpenClick(object sender, RoutedEventArgs e) => await Run(QuickOpen);
     private async void TabCloseClick(object sender, RoutedEventArgs e)

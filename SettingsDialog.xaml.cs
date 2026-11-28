@@ -6,7 +6,7 @@ using Windows.UI;
 
 namespace Texticle;
 
-internal sealed record EditorOptions(ElementTheme Theme, Color Accent, int Glass, string Family, int Size, bool Wrap, bool SpellCheck)
+internal sealed record EditorOptions(ElementTheme Theme, Color Accent, int Glass, string Family, int Size, bool Wrap, bool SpellCheck, bool LineNumbers)
 {
     internal const string DefaultFont = "Editor default";
     internal const int MinSize = 8, MaxSize = 72;
@@ -31,6 +31,7 @@ public sealed partial class SettingsDialog : ContentDialog
         if (FamilyChoice.SelectedIndex < 0) FamilyChoice.SelectedIndex = 0;
         SizeBox.Minimum = EditorOptions.MinSize; SizeBox.Maximum = EditorOptions.MaxSize; SizeBox.Value = initial.Size;
         WrapSwitch.IsOn = initial.Wrap;
+        LineNumbersSwitch.IsOn = initial.LineNumbers;
         SpellSwitch.IsOn = initial.SpellCheck;
         foreach (var (name, rgb) in new[] { ("Iris", 0x9F8EEF), ("Ocean", 0x3E87D8), ("Jade", 0x399E87),
             ("Amber", 0xCC923A), ("Coral", 0xD77778), ("Graphite", 0x84909C) })
@@ -56,6 +57,7 @@ public sealed partial class SettingsDialog : ContentDialog
             else Change(options with { Size = size });
         };
         WrapSwitch.Toggled += (_, _) => Change(options with { Wrap = WrapSwitch.IsOn });
+        LineNumbersSwitch.Toggled += (_, _) => Change(options with { LineNumbers = LineNumbersSwitch.IsOn });
         SpellSwitch.Toggled += (_, _) => Change(options with { SpellCheck = SpellSwitch.IsOn });
     }
 

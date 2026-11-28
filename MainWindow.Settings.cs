@@ -9,12 +9,13 @@ public sealed partial class MainWindow
     private Color accent = Color.FromArgb(255, 159, 142, 239);
     private string fontName = EditorOptions.DefaultFont;
     private bool spellCheck;
+    private bool showLineNumbers;
 
     private async void SettingsClick(object sender, RoutedEventArgs e) => await Run(ShowSettings);
 
     private async Task ShowSettings()
     {
-        var options = new EditorOptions(Root.RequestedTheme, accent, glassAmount, fontName, fontSize, wrap, spellCheck);
+        var options = new EditorOptions(Root.RequestedTheme, accent, glassAmount, fontName, fontSize, wrap, spellCheck, showLineNumbers);
         var dialog = new SettingsDialog(options, acrylic != null, ApplySettings) { XamlRoot = Root.XamlRoot, RequestedTheme = options.Theme };
         await dialog.ShowAsync();
         SavePreferences();
@@ -32,6 +33,11 @@ public sealed partial class MainWindow
         glassAmount = settings.Glass;
         UpdateGlass();
         darkItem.IsChecked = Root.ActualTheme == ElementTheme.Dark;
+        if (showLineNumbers != settings.LineNumbers)
+        {
+            showLineNumbers = settings.LineNumbers;
+            UpdateGutter();
+        }
         if (fontName == settings.Family && fontSize == settings.Size && wrap == settings.Wrap && spellCheck == settings.SpellCheck) return;
         fontName = settings.Family; fontSize = settings.Size;
         wrapItem.IsChecked = wrap = settings.Wrap;

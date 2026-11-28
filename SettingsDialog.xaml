@@ -39,6 +39,7 @@
                         <TextBlock x:Name="FontSample" Text="Aa Bb Cc   0123456789" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.Name="Font preview"/>
                     </Border>
                     <ToggleSwitch x:Name="WrapSwitch" Header="Word wrap"/>
+                    <ToggleSwitch x:Name="LineNumbersSwitch" Header="Show line numbers"/>
                     <ToggleSwitch x:Name="SpellSwitch" Header="Check spelling"/>
                     <StackPanel Spacing="6">
                         <TextBlock Text="Default app for .txt files" Style="{ThemeResource BodyStrongTextBlockStyle}"/>

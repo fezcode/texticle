@@ -26,11 +26,11 @@ Press **Ctrl+F** and start typing. Texticle brings the active match into view, h
 
 ## Make it yours
 
-Open **Settings** with **Ctrl+,**. In **Appearance**, choose a light, dark, or system theme, pick an accent color, and adjust the acrylic transparency. In **Editor**, preview an installed font, set its size, and toggle word wrap or spell checking. These choices apply to open documents and carry over to new ones.
+Open **Settings** with **Ctrl+,**. In **Appearance**, choose a light, dark, or system theme, pick an accent color, and adjust the acrylic transparency. In **Editor**, choose a font and size or turn on word wrap, line numbers, and spell checking. These choices apply to open documents and carry over to new ones.
 
 ## Working with files
 
-Texticle opens UTF-8 and recognizes UTF-16 and UTF-32 by their byte-order marks. It preserves the encoding on save. In a file with mixed line endings, edits use the most common ending. The status bar shows the encoding and line ending alongside the word count and cursor position.
+Texticle opens UTF-8 and recognizes UTF-16 and UTF-32 by their byte-order marks. It preserves the encoding on save. In a file with mixed line endings, edits use the most common ending. The status bar shows the active document’s total lines and words alongside the cursor position, encoding, and line ending. A wrapped line keeps one line number.
 
 If another program changes a file while you have it open, Texticle asks whether to save a copy or overwrite it. Closing a tab with unsaved edits gives you a chance to save first.
 

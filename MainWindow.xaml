@@ -190,7 +190,25 @@
             </Border>
 
                 <Grid Grid.Row="2" x:Name="Page" Padding="25,17,25,15">
-                    <Grid x:Name="EditorHost"/>
+                    <Grid x:Name="EditorHost">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid x:Name="Gutter" Visibility="Collapsed" IsHitTestVisible="False" Margin="0,0,12,0"
+                              AutomationProperties.AccessibilityView="Raw">
+                            <Grid.Resources>
+                                <Style x:Key="LineNumberStyle" TargetType="TextBlock">
+                                    <Setter Property="FontFamily" Value="Consolas"/>
+                                    <Setter Property="Foreground" Value="{ThemeResource MutedInk}"/>
+                                    <Setter Property="TextAlignment" Value="Right"/>
+                                    <Setter Property="AutomationProperties.AccessibilityView" Value="Raw"/>
+                                </Style>
+                            </Grid.Resources>
+                            <TextBlock x:Name="GutterMeasure" Style="{StaticResource LineNumberStyle}" Opacity="0" VerticalAlignment="Top"/>
+                            <Canvas x:Name="GutterRows" SizeChanged="GutterSizeChanged">
+                                <Canvas.Clip><RectangleGeometry/></Canvas.Clip>
+                            </Canvas>
+                        </Grid>
+                        <Grid x:Name="EditorSlot" Grid.Column="1"/>
+                    </Grid>
                     <StackPanel x:Name="StartSurface" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
                         <Viewbox Width="102" Height="92" IsHitTestVisible="False">
                             <Canvas Width="104" Height="92">

@@ -41,7 +41,7 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
-foreach ($required in @("Texticle.exe", "Texticle.dll", "Texticle.pri", "Assets\Texticle.ico")) {
+foreach ($required in @("Texticle.exe", "Texticle.dll", "Texticle.pri", "Assets\Texticle.ico", "Assets\TextDocument.ico")) {
     $p = Join-Path $pubDir $required
     if (-not (Test-Path $p)) { throw "Publish reported success but $p is missing." }
 }

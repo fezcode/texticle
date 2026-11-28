@@ -7,7 +7,7 @@
 
 [app]
 name    = "Texticle"
-version = "0.1.0"
+version = "0.1.1"
 id      = "com.fezcode.texticle"
 icon    = "Assets/Texticle.ico"
 
@@ -73,6 +73,13 @@ checked = true
 [[dirs]]
 src = "dist/win-x64"
 dst = "${INSTALLDIR}"
+
+[[associations]]
+extension = ".txt"
+progid = "Texticle.TextDocument"
+description = "Texticle text document"
+icon = '"${INSTALLDIR}\Texticle.exe",0'
+command = '"${INSTALLDIR}\Texticle.exe" "%1"'
 
 [[shortcuts]]
 target   = "${INSTALLDIR}/Texticle.exe"

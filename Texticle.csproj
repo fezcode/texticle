@@ -10,7 +10,7 @@
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <WindowsAppSdkDeploymentManagerInitialize>false</WindowsAppSdkDeploymentManagerInitialize>
     <!-- Single source of truth for the version; version.ps1 keeps forge.toml in step. -->
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Company>Fezcode</Company>
     <Product>Texticle</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>

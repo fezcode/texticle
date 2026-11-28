@@ -40,6 +40,14 @@
                     </Border>
                     <ToggleSwitch x:Name="WrapSwitch" Header="Word wrap"/>
                     <ToggleSwitch x:Name="SpellSwitch" Header="Check spelling"/>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Default app for .txt files" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                        <TextBlock Text="Choose which app opens plain text files in Windows." TextWrapping="Wrap"/>
+                        <Button Content="Choose default app…" Click="OpenDefaultApps"/>
+                        <TextBlock x:Name="DefaultAppsError" Visibility="Collapsed" TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Text="Open Windows Settings › Apps › Default apps and search for .txt."/>
+                    </StackPanel>
                 </StackPanel>
             </Grid>
         </ScrollViewer>

@@ -67,6 +67,29 @@ public sealed partial class SettingsDialog : ContentDialog
         EditorPage.Visibility = appearance ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    private async void OpenDefaultApps(object sender, RoutedEventArgs e)
+    {
+        var button = (Button)sender;
+        button.IsEnabled = false;
+        DefaultAppsError.Visibility = Visibility.Collapsed;
+        try
+        {
+            string uri = "ms-settings:defaultapps";
+            if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+                uri += "?registeredAppUser=com.fezcode.texticle";
+            if (!await Windows.System.Launcher.LaunchUriAsync(new Uri(uri)))
+                DefaultAppsError.Visibility = Visibility.Visible;
+        }
+        catch (Exception)
+        {
+            DefaultAppsError.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            button.IsEnabled = true;
+        }
+    }
+
     private void Change(EditorOptions next)
     {
         if (next == options) return;

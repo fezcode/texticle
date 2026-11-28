@@ -53,6 +53,8 @@ If another program changes a file while you have it open, Texticle asks whether 
 
 Download `Texticle-Setup-<version>.exe` from the [latest release](https://github.com/fezcode/Texticle/releases/latest) and run it on Windows x64. The installer includes the .NET and Windows App SDK runtimes.
 
+To open plain text files in Texticle by default, go to **Settings → Editor → Choose default app**. In Windows Settings, select **.txt** and choose **Texticle**. To open just one file, right-click it in Explorer and choose **Open with → Texticle**.
+
 ## Build
 
 Texticle uses C#, WinUI 3, and .NET 10. On Windows x64 with the .NET 10 SDK and Windows SDK installed, run it from the repository root.

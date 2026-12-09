@@ -17,8 +17,11 @@ public sealed record WorkspaceEntry(string Path, bool Directory)
 public sealed partial class MainWindow
 {
     private sealed record Preferences(string? Folder, bool Wrap, int FontSize, string Theme, int Glass = 65,
-        string? FontFamily = null, uint AppColor = 0x9F8EEF, bool SpellCheck = false, bool LineNumbers = false);
-    private static readonly string preferencesFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Texticle", "preferences.json");
+        string? FontFamily = null, uint AppColor = 0x9F8EEF, bool SpellCheck = false, bool LineNumbers = false,
+        int IndentWidth = 0, bool AutoIndent = true, bool AutoSave = false, bool RestoreSession = true,
+        string[]? Recent = null, string[]? Session = null, string? SessionActive = null,
+        bool Preview = true, bool HisashiMenus = true, double SidebarWidth = 220);
+    private static readonly string preferencesFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "fezcode", "Texticle", "preferences.json");
     private string? workspacePath;
     private FileSystemWatcher? watcher;
     private readonly DispatcherTimer treeTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
@@ -36,6 +39,13 @@ public sealed partial class MainWindow
                 fontName = string.IsNullOrWhiteSpace(settings.FontFamily) ? EditorOptions.DefaultFont : settings.FontFamily;
                 spellCheck = settings.SpellCheck;
                 showLineNumbers = settings.LineNumbers;
+                indentWidth = settings.IndentWidth is 2 or 4 or 8 ? settings.IndentWidth : 0;
+                autoIndent = settings.AutoIndent; autoSave = settings.AutoSave; restoreSession = settings.RestoreSession;
+                recentFiles.AddRange((settings.Recent ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).Take(RecentLimit));
+                sessionFiles = (settings.Session ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+                sessionActive = settings.SessionActive;
+                previewWanted = settings.Preview; hisashiMenus = settings.HisashiMenus;
+                sidebarWidth = double.IsFinite(settings.SidebarWidth) ? Math.Clamp(settings.SidebarWidth, 150, 900) : DefaultSidebarWidth;
                 uint rgb = settings.AppColor;
                 accent = Windows.UI.Color.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
                 glassAmount = Math.Clamp(settings.Glass, 0, 100);
@@ -45,19 +55,31 @@ public sealed partial class MainWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
         ApplyPalette();
         wrapItem.IsChecked = wrap;
+        lineNumbersItem.IsChecked = showLineNumbers;
+        previewItem.IsChecked = previewWanted;
+        Sidebar.Width = sidebarWidth;
         darkItem.IsChecked = Root.ActualTheme == ElementTheme.Dark;
+        RefreshRecentMenu();
+        autoSaveTimer.Tick += AutoSaveTick;
         treeTimer.Tick += async (_, _) => { treeTimer.Stop(); await RefreshTree(); };
     }
 
     private void SavePreferences()
     {
+        PublishMenus();
         string temporary = preferencesFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(preferencesFile)!);
             uint rgb = (uint)((accent.R << 16) | (accent.G << 8) | accent.B);
+            if (ownsSession && sessionReady)
+            {
+                sessionFiles = documents.Where(d => d.FilePath != null).Select(d => d.FilePath!).ToList();
+                sessionActive = displayed?.FilePath;
+            }
             File.WriteAllText(temporary, JsonSerializer.Serialize(new Preferences(workspacePath, wrap, fontSize, Root.RequestedTheme.ToString(),
-                glassAmount, fontName, rgb, spellCheck, showLineNumbers)));
+                glassAmount, fontName, rgb, spellCheck, showLineNumbers, indentWidth, autoIndent, autoSave, restoreSession,
+                recentFiles.ToArray(), sessionFiles.ToArray(), sessionActive, previewWanted, hisashiMenus, sidebarWidth)));
             File.Move(temporary, preferencesFile, true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
@@ -82,7 +104,7 @@ public sealed partial class MainWindow
         WorkspaceButton.Flyout = opened ? WorkspaceMenu : null;
         WorkspaceName.Text = opened ? new DirectoryInfo(path!).Name : "Open workspace";
         ToolTipService.SetToolTip(WorkspaceButton, path ?? "Open a folder workspace");
-        NewWorkspaceFile.IsEnabled = RefreshWorkspace.IsEnabled = LeaveWorkspace.IsEnabled = opened;
+        NewWorkspaceFile.IsEnabled = RefreshWorkspace.IsEnabled = RevealWorkspace.IsEnabled = LeaveWorkspace.IsEnabled = opened;
         UpdateTitle();
         SetPanel(TreeArea, opened);
         SavePreferences();
@@ -234,7 +256,7 @@ public sealed partial class MainWindow
         var token = cancellation.Token;
         var query = new TextBox { PlaceholderText = "Type a file name or path" };
         AutomationProperties.SetName(query, "Filter workspace files");
-        var list = new ListView { Height = 275, IsItemClickEnabled = true };
+        var list = new ListView { Height = 260, IsItemClickEnabled = true };
         AutomationProperties.SetName(list, "Matching files");
         var status = new TextBlock { Text = "Reading workspace…", FontSize = 12 };
         var body = new StackPanel { Spacing = 8, MinWidth = 300, Children = { query, list, status } };

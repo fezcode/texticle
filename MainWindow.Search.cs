@@ -1,5 +1,7 @@
+using System.Text.RegularExpressions;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.System;
@@ -11,17 +13,31 @@ public sealed partial class MainWindow
     private bool searchOpen;
     private TextBox? matchEditor;
     private int matchStart, matchLength;
-    private StringComparison Comparison => CaseButton.IsChecked == true ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+    private readonly List<(int Start, int Length)> hits = [];
+    private string? searchError;
+    private bool UsesRegex => RegexButton.IsChecked == true;
+
     private void ShowSearch(bool replace)
     {
         var selected = ActiveDocument.Editor.SelectedText;
-        if (selected.Length > 0 && !selected.Contains('\r') && !selected.Contains('\n')) Query.Text = selected;
+        if (selected.Length > 0 && !selected.Contains('\r') && !selected.Contains('\n'))
+            Query.Text = UsesRegex ? Regex.Escape(selected) : selected;
         searchOpen = true;
         SetPanel(SearchPanel, true);
         SetPanel(ReplaceRow, replace);
         Query.Focus(FocusState.Programmatic);
         Query.SelectAll();
         PreviewMatch();
+    }
+
+    private void FindSelection()
+    {
+        var editor = ActiveDocument.Editor;
+        if (editor.SelectionLength == 0) SelectWord();
+        string selected = editor.SelectedText;
+        if (selected.Length == 0 || selected.Contains('\r')) { ShowSearch(false); return; }
+        Query.Text = UsesRegex ? Regex.Escape(selected) : selected;
+        FindMatch(false);
     }
 
     private void HideSearch()
@@ -36,8 +52,7 @@ public sealed partial class MainWindow
     {
         if (matchEditor is not { } editor) return;
         matchEditor = null;
-        editor.ClearValue(TextBox.SelectionHighlightColorProperty);
-        editor.ClearValue(TextBox.SelectionHighlightColorWhenNotFocusedProperty);
+        ApplySelectionBrush(editor);
         if (editor.SelectionStart == matchStart && editor.SelectionLength == matchLength)
             editor.Select(matchStart, 0);
     }
@@ -49,48 +64,77 @@ public sealed partial class MainWindow
         else FindMatch(false, true);
     }
 
+    /// <summary>The query as a pattern. Lines end in '\r' in the editor, so the search runs on a copy that uses '\n' to keep ^ and $ working.</summary>
+    private Regex? SearchPattern()
+    {
+        searchError = null;
+        string query = Query.Text;
+        if (query.Length == 0) return null;
+        string pattern = UsesRegex ? query : Regex.Escape(query);
+        if (WordButton.IsChecked == true) pattern = $@"(?<!\w)(?:{pattern})(?!\w)";
+        var options = RegexOptions.Multiline | RegexOptions.CultureInvariant;
+        if (CaseButton.IsChecked != true) options |= RegexOptions.IgnoreCase;
+        try { return new Regex(pattern, options, TimeSpan.FromSeconds(2)); }
+        catch (ArgumentException) { searchError = "Invalid pattern"; return null; }
+    }
+
+    private static string SearchText(TextBox editor) => editor.Text.Replace('\r', '\n');
+
+    private void FindHits()
+    {
+        hits.Clear();
+        if (displayed == null || SearchPattern() is not { } pattern) return;
+        try
+        {
+            for (var match = pattern.Match(SearchText(displayed.Editor)); match.Success; match = match.NextMatch())
+                if (match.Length > 0) hits.Add((match.Index, match.Length));
+        }
+        catch (RegexMatchTimeoutException) { hits.Clear(); searchError = "Pattern is too slow"; }
+    }
+
     private void UpdateMatches()
     {
         if (displayed == null || !searchOpen) return;
-        string query = Query.Text, text = displayed.Editor.Text;
-        if (query.Length == 0) { SearchMessage.Text = "Enter text to find."; return; }
-        int offset = 0, count = 0, current = 0;
-        while ((offset = text.IndexOf(query, offset, Comparison)) >= 0)
-        {
-            count++;
-            if (matchEditor == displayed.Editor && offset == matchStart) current = count;
-            offset += query.Length;
-        }
-        SearchMessage.Text = current > 0 ? $"Match {current:N0} of {count:N0}" :
-            count == 0 ? "No matches" : $"{count:N0} {(count == 1 ? "match" : "matches")}";
+        FindHits();
+        ShowMatchCount();
+    }
+
+    private void ShowMatchCount()
+    {
+        if (Query.Text.Length == 0) { SearchMessage.Text = ""; return; }
+        if (searchError != null) { SearchMessage.Text = searchError; return; }
+        int current = matchEditor == displayed?.Editor ? hits.IndexOf((matchStart, matchLength)) + 1 : 0;
+        SearchMessage.Text = current > 0 ? $"{current:N0} of {hits.Count:N0}" :
+            hits.Count == 0 ? "No matches" : $"{hits.Count:N0} {(hits.Count == 1 ? "match" : "matches")}";
     }
 
     private bool FindMatch(bool backwards, bool fromStart = false)
     {
-        string query = Query.Text;
-        if (query.Length == 0) { ShowSearch(false); return false; }
+        if (Query.Text.Length == 0) { ShowSearch(false); return false; }
         if (!searchOpen) { searchOpen = true; SetPanel(SearchPanel, true); SetPanel(ReplaceRow, false); }
         var editor = ActiveDocument.Editor;
-        string text = editor.Text;
-        int start = editor.SelectionStart, at;
+        FindHits();
+        if (hits.Count == 0) { ClearMatch(); ShowMatchCount(); return false; }
+        int caret = editor.SelectionStart;
+        (int Start, int Length) hit;
         if (backwards)
         {
-            at = start > 0 ? text.AsSpan(0, start).LastIndexOf(query.AsSpan(), Comparison) : -1;
-            if (at < 0) at = text.LastIndexOf(query, Comparison);
+            int at = hits.FindLastIndex(h => h.Start < caret);
+            hit = hits[at < 0 ? hits.Count - 1 : at];
         }
         else
         {
-            at = text.IndexOf(query, fromStart ? start : Math.Min(text.Length, start + editor.SelectionLength), Comparison);
-            if (at < 0) at = text.IndexOf(query, Comparison);
+            int from = fromStart ? caret : caret + editor.SelectionLength;
+            int at = hits.FindIndex(h => h.Start >= from);
+            hit = hits[at < 0 ? 0 : at];
         }
-        if (at < 0) { ClearMatch(); UpdateMatches(); return false; }
         matchEditor = editor;
-        matchStart = at;
-        matchLength = query.Length;
+        matchStart = hit.Start;
+        matchLength = hit.Length;
         ApplyMatchBrush(editor);
-        editor.Select(at, query.Length);
-        RevealMatch(editor, at, query.Length);
-        UpdateMatches();
+        editor.Select(hit.Start, hit.Length);
+        RevealMatch(editor, hit.Start, hit.Length);
+        ShowMatchCount();
         return true;
     }
 
@@ -121,43 +165,91 @@ public sealed partial class MainWindow
         if (x.HasValue || y.HasValue) scroll.ChangeView(x, y, null, disableAnimation: true);
     }
 
+    /// <summary>In pattern mode the replacement understands $1 groups and \n, \t escapes; otherwise it is used as typed.</summary>
+    private string ReplacementFor(Match match)
+    {
+        if (!UsesRegex) return Replacement.Text;
+        string template = Replacement.Text;
+        try { template = Regex.Unescape(template); } catch (ArgumentException) { }
+        return TextTools.Normalize(match.Result(template));
+    }
+
     private void ReplaceClick(object sender, RoutedEventArgs e)
     {
-        if (Query.Text.Length == 0) return;
-        if (!string.Equals(ActiveDocument.Editor.SelectedText, Query.Text, Comparison))
-        { FindMatch(false, true); return; }
+        if (Query.Text.Length == 0 || busy) return;
         var editor = ActiveDocument.Editor;
-        var end = editor.SelectionStart + Replacement.Text.Length;
-        editor.SelectedText = Replacement.Text;
-        editor.Select(end, 0);
-        FindMatch(false); UpdateMatches();
+        FindHits();
+        int start = editor.SelectionStart, length = editor.SelectionLength;
+        if (!hits.Contains((start, length)) || SearchPattern() is not { } pattern) { FindMatch(false, true); return; }
+        var match = pattern.Match(SearchText(editor), start);
+        if (!match.Success || match.Index != start || match.Length != length) { FindMatch(false, true); return; }
+        string replacement = ReplacementFor(match);
+        editor.SelectedText = replacement;
+        editor.Select(start + replacement.Length, 0);
+        if (!FindMatch(false)) UpdateMatches();
     }
 
     private void ReplaceAllClick(object sender, RoutedEventArgs e)
     {
-        if (Query.Text.Length == 0) return;
+        if (Query.Text.Length == 0 || busy || SearchPattern() is not { } pattern) { ShowMatchCount(); return; }
         var editor = ActiveDocument.Editor;
-        string original = editor.Text;
-        string changed = original.Replace(Query.Text, Replacement.Text, Comparison);
-        if (original == changed) return;
+        string original = SearchText(editor);
+        int count = 0;
+        string changed;
+        try
+        {
+            changed = pattern.Replace(original, match =>
+            {
+                if (match.Length == 0) return "";
+                count++;
+                return ReplacementFor(match);
+            });
+        }
+        catch (RegexMatchTimeoutException) { SearchMessage.Text = "Pattern is too slow"; return; }
+        changed = TextTools.Normalize(changed);
+        if (count == 0 || changed == editor.Text) { UpdateMatches(); return; }
         int caret = editor.SelectionStart;
+        ClearMatch();
         editor.SelectAll(); editor.SelectedText = changed;
         SelectText(Math.Min(caret, changed.Length), 0);
         UpdateMatches();
+        Note($"Replaced {count:N0} {(count == 1 ? "match" : "matches")}");
     }
 
     private void PreviousClick(object sender, RoutedEventArgs e) => FindMatch(true);
     private void NextClick(object sender, RoutedEventArgs e) => FindMatch(false);
     private void HideSearchClick(object sender, RoutedEventArgs e) => HideSearch();
-    private void CaseClick(object sender, RoutedEventArgs e) => PreviewMatch();
+    private void SearchOptionClick(object sender, RoutedEventArgs e) => PreviewMatch();
     private void QueryChanged(object sender, TextChangedEventArgs e) => PreviewMatch();
+
+    private bool SearchOptionKey(KeyRoutedEventArgs e)
+    {
+        if (HeldModifiers() != VirtualKeyModifiers.Menu) return false;
+        ToggleButton? option = e.Key switch { VirtualKey.C => CaseButton, VirtualKey.W => WordButton, VirtualKey.R => RegexButton, _ => null };
+        if (option == null) return false;
+        option.IsChecked = option.IsChecked != true;
+        PreviewMatch();
+        return true;
+    }
+
     private void QueryKey(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key == VirtualKey.Enter)
+        if (SearchOptionKey(e)) e.Handled = true;
+        else if (e.Key == VirtualKey.Enter)
         {
             e.Handled = true;
-            var shift = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift);
-            FindMatch(shift.HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down));
+            FindMatch(HeldModifiers() == VirtualKeyModifiers.Shift);
+        }
+    }
+
+    private void ReplacementKey(object sender, KeyRoutedEventArgs e)
+    {
+        if (SearchOptionKey(e)) e.Handled = true;
+        else if (e.Key == VirtualKey.Enter)
+        {
+            e.Handled = true;
+            if (HeldModifiers() == (VirtualKeyModifiers.Control | VirtualKeyModifiers.Menu)) ReplaceAllClick(sender, e);
+            else ReplaceClick(sender, e);
         }
     }
 }

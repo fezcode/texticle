@@ -7,7 +7,7 @@
 
 [app]
 name    = "Texticle"
-version = "0.1.4"
+version = "0.1.5"
 id      = "com.fezcode.texticle"
 icon    = "Assets/Texticle.ico"
 
@@ -30,7 +30,7 @@ keep = []
 
 # Preferences (font, theme, open workspace) live here. A plain uninstall keeps
 # them; "Also remove my settings and data" (--purge-settings) deletes them.
-settings_dirs = ["${LOCALAPPDATA}/Texticle"]
+settings_dirs = ["${APPDATA}/fezcode/Texticle"]
 
 [[steps]]
 type  = "welcome"
@@ -61,7 +61,7 @@ body  = "Copying files to your system."
 [[steps]]
 type  = "finish"
 title = "Installation Complete"
-body  = "Texticle has been installed successfully.\n\nYour preferences live in %LOCALAPPDATA%\\Texticle and stay there if you ever uninstall, unless you ask for them to go too.\n\nClick Finish to close the installer."
+body  = "Texticle has been installed successfully.\n\nYour preferences live in %APPDATA%\\fezcode\\Texticle and stay there if you ever uninstall, unless you ask for them to go too.\n\nClick Finish to close the installer."
 
 [[steps.launches]]
 kind    = "app"

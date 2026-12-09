@@ -63,7 +63,7 @@ public sealed partial class MainWindow
     }
     private void LayoutMode(bool animate)
     {
-        SetPanel(Sidebar, sidebarWanted && !focusMode, animate, slideWidth: 238);
+        SetPanel(Sidebar, sidebarWanted && !focusMode, animate, slideWidth: sidebarWidth);
         SetPanel(PageHeading, !focusMode, animate);
         ToolTipService.SetToolTip(FocusButton, focusMode ? "Leave focus mode (F11)" : "Focus mode (F11)");
     }

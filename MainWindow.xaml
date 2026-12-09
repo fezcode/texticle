@@ -1,6 +1,6 @@
 <Window x:Class="Texticle.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Texticle">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:app="using:Texticle" Title="Texticle">
     <Grid x:Name="Root" RequestedTheme="Dark" Background="Transparent" AllowDrop="True" DragOver="DragOverFiles" Drop="DropFiles">
         <Grid.Resources>
             <ResourceDictionary>
@@ -48,195 +48,288 @@
                         <SolidColorBrush x:Key="Rule" Color="{ThemeResource SystemColorWindowTextColor}"/>
                     </ResourceDictionary>
                 </ResourceDictionary.ThemeDictionaries>
-                <CornerRadius x:Key="ControlCornerRadius">9</CornerRadius>
-                <CornerRadius x:Key="OverlayCornerRadius">14</CornerRadius>
+                <CornerRadius x:Key="ControlCornerRadius">5</CornerRadius>
+                <CornerRadius x:Key="OverlayCornerRadius">8</CornerRadius>
+                <!-- Document tab: a full-height cell ruled off from its neighbours; the open one is filled and carries the accent line. -->
                 <Style x:Key="DocumentTab" TargetType="ListViewItem">
-                    <Setter Property="Margin" Value="2,2,3,2"/>
-                    <Setter Property="Padding" Value="12,3,5,3"/>
-                    <Setter Property="MinHeight" Value="32"/>
-                    <Setter Property="CornerRadius" Value="16"/>
+                    <Setter Property="Margin" Value="0"/>
+                    <Setter Property="Padding" Value="11,0,5,0"/>
+                    <Setter Property="MinHeight" Value="33"/>
+                    <Setter Property="Height" Value="33"/>
+                    <Setter Property="MinWidth" Value="0"/>
                     <Setter Property="UseSystemFocusVisuals" Value="True"/>
+                    <Setter Property="FocusVisualMargin" Value="1"/>
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListViewItem">
-                                <Border x:Name="Pill" CornerRadius="{TemplateBinding CornerRadius}" Background="{ThemeResource ToolbarPaper}" BorderBrush="{ThemeResource TabEdge}" BorderThickness="1" BackgroundSizing="OuterBorderEdge">
+                                <Grid x:Name="Pill" Background="Transparent" BorderBrush="{ThemeResource Rule}" BorderThickness="0,0,1,0">
                                     <VisualStateManager.VisualStateGroups>
                                         <VisualStateGroup x:Name="CommonStates">
-                                            <VisualState x:Name="Normal"/>
-                                            <VisualState x:Name="PointerOver"><VisualState.Setters><Setter Target="Pill.Background" Value="{ThemeResource KeyFill}"/></VisualState.Setters></VisualState>
+                                            <VisualState x:Name="Normal"></VisualState>
+                                            <VisualState x:Name="PointerOver"><VisualState.Setters><Setter Target="Pill.Background" Value="{ThemeResource KeyFill}"/><Setter Target="TabContent.Foreground" Value="{ThemeResource PageInk}"/></VisualState.Setters></VisualState>
                                             <VisualState x:Name="Pressed"><VisualState.Setters><Setter Target="Pill.Background" Value="{ThemeResource SelectedTabFill}"/></VisualState.Setters></VisualState>
-                                            <VisualState x:Name="Selected"><VisualState.Setters><Setter Target="Pill.Background" Value="{ThemeResource SelectedTabFill}"/><Setter Target="Pill.BorderBrush" Value="{ThemeResource SelectedTabEdge}"/><Setter Target="TabContent.FontWeight" Value="SemiBold"/></VisualState.Setters></VisualState>
-                                            <VisualState x:Name="PointerOverSelected"><VisualState.Setters><Setter Target="Pill.Background" Value="{ThemeResource SelectedTabFill}"/><Setter Target="Pill.BorderBrush" Value="{ThemeResource SelectedTabEdge}"/><Setter Target="TabContent.FontWeight" Value="SemiBold"/></VisualState.Setters></VisualState>
-                                            <VisualState x:Name="PressedSelected"><VisualState.Setters><Setter Target="Pill.Background" Value="{ThemeResource SelectedTabFill}"/><Setter Target="Pill.BorderBrush" Value="{ThemeResource SelectedTabEdge}"/><Setter Target="TabContent.FontWeight" Value="SemiBold"/></VisualState.Setters></VisualState>
+                                            <VisualState x:Name="Selected"><VisualState.Setters><Setter Target="Pill.Background" Value="{ThemeResource SelectedTabFill}"/><Setter Target="Marker.Opacity" Value="1"/><Setter Target="Edge.BorderBrush" Value="{ThemeResource SelectedTabEdge}"/><Setter Target="TabContent.Foreground" Value="{ThemeResource PageInk}"/></VisualState.Setters></VisualState>
+                                            <VisualState x:Name="PointerOverSelected"><VisualState.Setters><Setter Target="Pill.Background" Value="{ThemeResource SelectedTabFill}"/><Setter Target="Marker.Opacity" Value="1"/><Setter Target="Edge.BorderBrush" Value="{ThemeResource SelectedTabEdge}"/><Setter Target="TabContent.Foreground" Value="{ThemeResource PageInk}"/></VisualState.Setters></VisualState>
+                                            <VisualState x:Name="PressedSelected"><VisualState.Setters><Setter Target="Pill.Background" Value="{ThemeResource SelectedTabFill}"/><Setter Target="Marker.Opacity" Value="1"/><Setter Target="Edge.BorderBrush" Value="{ThemeResource SelectedTabEdge}"/><Setter Target="TabContent.Foreground" Value="{ThemeResource PageInk}"/></VisualState.Setters></VisualState>
                                         </VisualStateGroup>
                                     </VisualStateManager.VisualStateGroups>
-                                    <ContentPresenter x:Name="TabContent" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Padding="{TemplateBinding Padding}" VerticalContentAlignment="Center"/>
-                                </Border>
+                                    <Border x:Name="Edge" BorderBrush="{ThemeResource TabEdge}" BorderThickness="1"/>
+                                    <ContentPresenter x:Name="TabContent" Foreground="{ThemeResource MutedInk}" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Padding="{TemplateBinding Padding}" VerticalContentAlignment="Center"/>
+                                    <Border x:Name="Marker" Height="2" VerticalAlignment="Top" Background="{ThemeResource AccentInk}" Opacity="0"/>
+                                </Grid>
                             </ControlTemplate>
                         </Setter.Value>
                     </Setter>
                 </Style>
+                <!-- 28px icon button; the glyph sits dead center. -->
                 <Style x:Key="QuietButton" TargetType="Button">
-                    <Setter Property="CornerRadius" Value="9"/>
+                    <Setter Property="CornerRadius" Value="5"/>
                     <Setter Property="Background" Value="Transparent"/>
                     <Setter Property="BorderThickness" Value="0"/>
-                    <Setter Property="MinWidth" Value="32"/>
-                    <Setter Property="MinHeight" Value="32"/>
-                    <Setter Property="Padding" Value="7,4"/>
+                    <Setter Property="MinWidth" Value="28"/>
+                    <Setter Property="MinHeight" Value="0"/>
+                    <Setter Property="Height" Value="28"/>
+                    <Setter Property="Padding" Value="0"/>
+                    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                </Style>
+                <Style x:Key="CaptionButton" TargetType="Button" BasedOn="{StaticResource QuietButton}">
+                    <Setter Property="IsTabStop" Value="False"/>
+                    <Setter Property="Width" Value="44"/>
+                    <Setter Property="Height" Value="40"/>
+                    <Setter Property="CornerRadius" Value="0"/>
+                </Style>
+                <Style x:Key="TextButton" TargetType="Button">
+                    <Setter Property="Height" Value="28"/>
+                    <Setter Property="MinHeight" Value="0"/>
+                    <Setter Property="Padding" Value="11,0,11,2"/>
+                    <Setter Property="CornerRadius" Value="5"/>
+                    <Setter Property="FontSize" Value="13"/>
+                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                </Style>
+                <Style x:Key="OptionToggle" TargetType="ToggleButton">
+                    <Setter Property="Height" Value="28"/>
+                    <Setter Property="MinHeight" Value="0"/>
+                    <Setter Property="MinWidth" Value="30"/>
+                    <Setter Property="Padding" Value="6,0,6,1"/>
+                    <Setter Property="CornerRadius" Value="5"/>
+                    <Setter Property="FontSize" Value="12"/>
+                </Style>
+                <Style x:Key="FieldBox" TargetType="TextBox">
+                    <Setter Property="Height" Value="28"/>
+                    <Setter Property="MinHeight" Value="0"/>
+                    <Setter Property="Padding" Value="9,4,8,0"/>
+                    <Setter Property="FontSize" Value="13"/>
+                </Style>
+                <Style x:Key="StatusText" TargetType="TextBlock">
+                    <Setter Property="FontSize" Value="12"/>
+                    <Setter Property="Foreground" Value="{ThemeResource MutedInk}"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                </Style>
+                <Style x:Key="StatusButton" TargetType="Button">
+                    <Setter Property="Height" Value="22"/>
+                    <Setter Property="MinHeight" Value="0"/>
+                    <Setter Property="MinWidth" Value="0"/>
+                    <Setter Property="Padding" Value="6,0,6,1"/>
+                    <Setter Property="CornerRadius" Value="4"/>
+                    <Setter Property="FontSize" Value="12"/>
+                    <Setter Property="Background" Value="Transparent"/>
+                    <Setter Property="BorderThickness" Value="0"/>
+                    <Setter Property="Foreground" Value="{ThemeResource MutedInk}"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                </Style>
+                <Style x:Key="GroupLabel" TargetType="TextBlock">
+                    <Setter Property="FontSize" Value="12"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                    <Setter Property="Foreground" Value="{ThemeResource MutedInk}"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                </Style>
+                <Style x:Key="OutlineRow" TargetType="ListViewItem">
+                    <Setter Property="MinHeight" Value="24"/>
+                    <Setter Property="Padding" Value="8,0"/>
                 </Style>
             </ResourceDictionary>
         </Grid.Resources>
-        <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <Grid Grid.RowSpan="2" IsHitTestVisible="False">
+        <Grid.RowDefinitions><RowDefinition Height="40"/><RowDefinition Height="*"/><RowDefinition Height="26"/></Grid.RowDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Grid Grid.RowSpan="3" Grid.ColumnSpan="2" IsHitTestVisible="False">
             <Grid.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.85"><GradientStop x:Name="TintStart" Offset="0"/><GradientStop Color="Transparent" Offset="0.53"/><GradientStop x:Name="TintEnd" Offset="1"/></LinearGradientBrush></Grid.Background>
         </Grid>
-        <Grid x:Name="Chrome" Padding="14,0,7,0" ColumnSpacing="8">
+
+        <!-- Title bar: brand, menus, drag area, caption buttons -->
+        <Grid x:Name="Chrome" Grid.ColumnSpan="2" BorderBrush="{ThemeResource Rule}" BorderThickness="0,0,0,1">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center" Margin="0,0,6,0">
-                <Canvas Width="26" Height="26" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center" Margin="12,0,4,0">
+                <Viewbox Width="18" Height="18" VerticalAlignment="Center">
+                    <Canvas Width="26" Height="26">
                         <Path Fill="{ThemeResource AccentInk}" Data="M 2,7 Q 2,4 5,4 L 22,4 L 18,10 L 12,10 L 7,22 L 2,22 L 7,10 L 2,10 Z"/>
                         <Path Fill="{ThemeResource PageInk}" Data="M 14,12 L 21,12 L 18,18 L 11,18 Z"/>
-                    </Canvas><TextBlock Text="Texticle" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold" CharacterSpacing="-35"/>
+                    </Canvas>
+                </Viewbox>
+                <TextBlock Text="Texticle" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" CharacterSpacing="-20"/>
             </StackPanel>
             <MenuBar x:Name="Menus" Grid.Column="1" VerticalAlignment="Center" Background="Transparent"/>
             <Grid Grid.Column="2" x:Name="DragSurface" Background="Transparent">
-                <TextBlock x:Name="ChromeTitle" Foreground="{ThemeResource MutedInk}" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="ChromeTitle" Foreground="{ThemeResource MutedInk}" FontSize="12" Margin="8,0" VerticalAlignment="Center" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </Grid>
-            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                <Button Click="SettingsClick" Style="{StaticResource QuietButton}" AutomationProperties.Name="Settings" ToolTipService.ToolTip="Settings (Ctrl+,)"><FontIcon Glyph="&#xE713;" FontSize="15"/></Button>
-                <Button Style="{StaticResource QuietButton}" Width="40" Height="29" MinHeight="29" Click="MinimizeClick" AutomationProperties.Name="Minimize" ToolTipService.ToolTip="Minimize" ><FontIcon Glyph="&#xE921;" FontSize="11" /></Button>
-                <Button Style="{StaticResource QuietButton}" Width="40" Height="29" MinHeight="29" Click="MaximizeClick" AutomationProperties.Name="Maximize" ToolTipService.ToolTip="Maximize" x:Name="MaximizeButton"><FontIcon Glyph="&#xE922;" FontSize="11" x:Name="MaximizeGlyph"/></Button>
-                <Button Style="{StaticResource QuietButton}" Width="40" Height="29" MinHeight="29" Click="CloseWindowClick" AutomationProperties.Name="Close window" ToolTipService.ToolTip="Close window" ><FontIcon Glyph="&#xE8BB;" FontSize="11" /></Button>
+            <StackPanel Grid.Column="3" Orientation="Horizontal">
+                <Button Click="SettingsClick" Style="{StaticResource CaptionButton}" Width="40" AutomationProperties.Name="Settings" ToolTipService.ToolTip="Settings (Ctrl+,)"><FontIcon Glyph="&#xE713;" FontSize="15"/></Button>
+                <Button Style="{StaticResource CaptionButton}" Click="MinimizeClick" AutomationProperties.Name="Minimize" ToolTipService.ToolTip="Minimize"><FontIcon Glyph="&#xE921;" FontSize="10"/></Button>
+                <Button Style="{StaticResource CaptionButton}" Click="MaximizeClick" AutomationProperties.Name="Maximize" ToolTipService.ToolTip="Maximize" x:Name="MaximizeButton"><FontIcon Glyph="&#xE922;" FontSize="10" x:Name="MaximizeGlyph"/></Button>
+                <Button Style="{StaticResource CaptionButton}" Click="CloseWindowClick" AutomationProperties.Name="Close window" ToolTipService.ToolTip="Close window"><FontIcon Glyph="&#xE8BB;" FontSize="10"/></Button>
             </StackPanel>
         </Grid>
-        <Grid Grid.Row="1" Padding="10,0,10,10">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <Grid x:Name="Sidebar" Width="238">
-                <Grid Margin="0,0,8,0" Padding="11,14,11,10" CornerRadius="17" Background="{ThemeResource SideGlass}" BorderBrush="{ThemeResource Rule}" BorderThickness="1">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition x:Name="TreeRow" Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <Grid Margin="6,0,0,8"><TextBlock Text="Explorer" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        <Button Click="SidebarClick" HorizontalAlignment="Right" Style="{StaticResource QuietButton}" AutomationProperties.Name="Hide sidebar" ToolTipService.ToolTip="Hide sidebar (Ctrl+B)"><FontIcon Glyph="&#xE89F;" FontSize="14"/></Button>
-                    </Grid>
-                    <Button x:Name="WorkspaceButton" Grid.Row="1" Click="WorkspaceButtonClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,9" Margin="0,0,0,6" Background="{ThemeResource KeyFill}" BorderBrush="{ThemeResource Rule}" CornerRadius="10">
-                        <Button.Flyout><MenuFlyout x:Name="WorkspaceMenu">
-                    <MenuFlyoutItem Text="Open workspace folder…" Click="WorkspaceClick"/>
-                    <MenuFlyoutItem x:Name="NewWorkspaceFile" Text="New file in workspace…" Click="NewWorkspaceFileClick"/>
-                    <MenuFlyoutItem x:Name="RefreshWorkspace" Text="Refresh file tree" Click="RefreshWorkspaceClick"/>
-                    <MenuFlyoutItem x:Name="LeaveWorkspace" Text="Close workspace" Click="LeaveWorkspaceClick"/>
-                </MenuFlyout></Button.Flyout>
-                        <Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <FontIcon Glyph="&#xE8B7;" FontSize="15" Foreground="{ThemeResource AccentInk}"/><TextBlock Grid.Column="1" x:Name="WorkspaceName" Text="Open workspace" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                            <FontIcon Grid.Column="2" Glyph="&#xE70D;" FontSize="10"/>
-                        </Grid>
-                    </Button>
-                    <Grid Grid.Row="2" x:Name="TreeArea" Visibility="Collapsed">
-                        <TreeView x:Name="FileTree" Expanding="FolderExpanding" Collapsed="FolderCollapsed" ItemInvoked="FileInvoked" AutomationProperties.Name="Workspace files">
-                            <TreeView.ItemTemplate>
-                                <DataTemplate x:DataType="TreeViewNode" xmlns:local="using:Texticle">
-                                    <Grid ColumnSpacing="7" ToolTipService.ToolTip="{x:Bind ((local:WorkspaceEntry)Content).Path}" AutomationProperties.Name="{x:Bind ((local:WorkspaceEntry)Content).Name}">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                        <FontIcon Glyph="{x:Bind ((local:WorkspaceEntry)Content).Glyph}" FontSize="13" Opacity="0.78"/>
-                                        <TextBlock Grid.Column="1" Text="{x:Bind ((local:WorkspaceEntry)Content).Name}" FontSize="13" TextTrimming="CharacterEllipsis"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </TreeView.ItemTemplate>
-                        </TreeView>
-                        <TextBlock x:Name="TreeHint" IsHitTestVisible="False" Margin="8" Foreground="{ThemeResource MutedInk}" FontSize="12" TextWrapping="Wrap"/>
-                    </Grid>
-                    <StackPanel Grid.Row="3" x:Name="OutlineArea" Visibility="Collapsed" Spacing="5" Margin="0,10,0,8">
-                        <TextBlock Text="Outline" Margin="6,4" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource MutedInk}"/>
-                        <ListView x:Name="OutlineList" MaxHeight="162" IsItemClickEnabled="True" ItemClick="OutlineClicked" SelectionMode="None" AutomationProperties.Name="Document outline"/>
-                    </StackPanel>
-                    <Button Grid.Row="4" Style="{StaticResource QuietButton}" Click="QuickOpenClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="{ThemeResource KeyFill}" Padding="10,7">
-                        <Grid><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE721;" FontSize="13"/><TextBlock Text="Quick open" FontSize="13"/></StackPanel><TextBlock Text="Ctrl P" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="{ThemeResource MutedInk}"/></Grid>
-                    </Button>
+
+        <!-- Sidebar -->
+        <Grid x:Name="Sidebar" Grid.Row="1" Width="220" Canvas.ZIndex="1">
+            <Grid Padding="8,6,8,8" Background="{ThemeResource SideGlass}" BorderBrush="{ThemeResource Rule}" BorderThickness="0,0,1,0">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition x:Name="TreeRow" Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Grid Margin="6,0,0,4" Height="28"><TextBlock Text="Explorer" Style="{StaticResource GroupLabel}"/>
+                    <Button Click="SidebarClick" HorizontalAlignment="Right" Style="{StaticResource QuietButton}" Height="24" MinWidth="24" AutomationProperties.Name="Hide sidebar" ToolTipService.ToolTip="Hide sidebar (Ctrl+B)"><FontIcon Glyph="&#xE89F;" FontSize="12"/></Button>
                 </Grid>
+                <Button x:Name="WorkspaceButton" Grid.Row="1" Click="WorkspaceButtonClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Height="28" MinHeight="0" Padding="8,0" Margin="0,0,0,4" Background="{ThemeResource KeyFill}" BorderBrush="{ThemeResource Rule}" CornerRadius="5">
+                    <Button.Flyout><MenuFlyout x:Name="WorkspaceMenu">
+                        <MenuFlyoutItem Text="Open workspace folder…" Click="WorkspaceClick"/>
+                        <MenuFlyoutItem x:Name="NewWorkspaceFile" Text="New file in workspace…" Click="NewWorkspaceFileClick"/>
+                        <MenuFlyoutItem x:Name="RefreshWorkspace" Text="Refresh file tree" Click="RefreshWorkspaceClick"/>
+                        <MenuFlyoutItem x:Name="RevealWorkspace" Text="Show in File Explorer" Click="RevealWorkspaceClick"/>
+                        <MenuFlyoutItem x:Name="LeaveWorkspace" Text="Close workspace" Click="LeaveWorkspaceClick"/>
+                    </MenuFlyout></Button.Flyout>
+                    <Grid ColumnSpacing="7"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE8B7;" FontSize="14" Foreground="{ThemeResource AccentInk}"/><TextBlock Grid.Column="1" x:Name="WorkspaceName" Text="Open workspace" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <FontIcon Grid.Column="2" Glyph="&#xE70D;" FontSize="9"/>
+                    </Grid>
+                </Button>
+                <Grid Grid.Row="2" x:Name="TreeArea" Visibility="Collapsed">
+                    <TreeView x:Name="FileTree" Expanding="FolderExpanding" Collapsed="FolderCollapsed" ItemInvoked="FileInvoked" AutomationProperties.Name="Workspace files">
+                        <TreeView.ItemTemplate>
+                            <DataTemplate x:DataType="TreeViewNode" xmlns:local="using:Texticle">
+                                <Grid ColumnSpacing="6" Background="Transparent" RightTapped="TreeItemRightTapped" ToolTipService.ToolTip="{x:Bind ((local:WorkspaceEntry)Content).Path}" AutomationProperties.Name="{x:Bind ((local:WorkspaceEntry)Content).Name}">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <FontIcon Glyph="{x:Bind ((local:WorkspaceEntry)Content).Glyph}" FontSize="12" Opacity="0.78"/>
+                                    <TextBlock Grid.Column="1" Text="{x:Bind ((local:WorkspaceEntry)Content).Name}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                </Grid>
+                            </DataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+                    <TextBlock x:Name="TreeHint" IsHitTestVisible="False" Margin="8" Foreground="{ThemeResource MutedInk}" FontSize="12" TextWrapping="Wrap"/>
+                </Grid>
+                <StackPanel Grid.Row="3" x:Name="OutlineArea" Visibility="Collapsed" Spacing="2" Margin="0,6,0,6">
+                    <TextBlock Text="Outline" Margin="6,2" Style="{StaticResource GroupLabel}"/>
+                    <ListView x:Name="OutlineList" MaxHeight="168" IsItemClickEnabled="True" ItemClick="OutlineClicked" SelectionMode="None" ItemContainerStyle="{StaticResource OutlineRow}" AutomationProperties.Name="Document outline"/>
+                </StackPanel>
+                <Button Grid.Row="4" Style="{StaticResource QuietButton}" Click="QuickOpenClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="{ThemeResource KeyFill}" Padding="8,0">
+                    <Grid><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE721;" FontSize="12"/><TextBlock Text="Quick open" FontSize="13" VerticalAlignment="Center"/></StackPanel><TextBlock Text="Ctrl P" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="{ThemeResource MutedInk}"/></Grid>
+                </Button>
             </Grid>
-            <Grid Grid.Column="1" CornerRadius="17" BorderThickness="1" BorderBrush="{ThemeResource Rule}" Background="{ThemeResource PagePaper}">
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <Grid x:Name="PageHeading" Margin="8,6,8,3" ColumnSpacing="4">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <Button Click="SidebarClick" Style="{StaticResource QuietButton}" AutomationProperties.Name="Toggle sidebar" ToolTipService.ToolTip="Toggle sidebar (Ctrl+B)"><FontIcon Glyph="&#xE700;" FontSize="14"/></Button>
-                    <ListView Grid.Column="1" x:Name="DocumentsList" HorizontalAlignment="Left" SelectionMode="Single" SelectionChanged="DocumentSelected" AutomationProperties.Name="Document tabs" ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                        <ListView.ItemsPanel><ItemsPanelTemplate><ItemsStackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListView.ItemsPanel>
-                        <ListView.ItemContainerStyle><StaticResource ResourceKey="DocumentTab"/></ListView.ItemContainerStyle>
-                        <ListView.ItemTemplate><DataTemplate xmlns:local="using:Texticle" x:DataType="local:EditorDocument">
-                            <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE8A5;" FontSize="12" Foreground="{ThemeResource AccentInk}"/>
-                                <TextBlock Text="{x:Bind Name,Mode=OneWay}" MaxWidth="150" VerticalAlignment="Center" FontSize="13" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Text="{x:Bind DirtyMark,Mode=OneWay}" VerticalAlignment="Center" FontSize="8" Foreground="{ThemeResource AccentInk}"/>
-                                <Button Click="TabCloseClick" Tag="{Binding}" Style="{StaticResource QuietButton}" MinWidth="22" MinHeight="22" Padding="3" AutomationProperties.Name="Close document"><FontIcon Glyph="&#xE711;" FontSize="9"/></Button>
-                            </StackPanel>
-                        </DataTemplate></ListView.ItemTemplate>
-                    </ListView>
-                    <Button Grid.Column="2" Style="{StaticResource QuietButton}" Click="NewClick" AutomationProperties.Name="New document" ToolTipService.ToolTip="New document (Ctrl+N)"><FontIcon Glyph="&#xE710;" FontSize="13"/></Button>
-                    <Button Grid.Column="3" Style="{StaticResource QuietButton}" Click="FindClick" AutomationProperties.Name="Find text" ToolTipService.ToolTip="Find (Ctrl+F)"><FontIcon Glyph="&#xE721;" FontSize="14"/></Button>
-                    <Button Grid.Column="4" Style="{StaticResource QuietButton}" Click="SaveClick" AutomationProperties.Name="Save file" ToolTipService.ToolTip="Save (Ctrl+S)"><FontIcon Glyph="&#xE74E;" FontSize="14"/></Button>
-                </Grid>
-            <Border x:Name="SearchPanel" Visibility="Collapsed" Grid.Row="1" Background="{ThemeResource ToolbarPaper}" BorderBrush="{ThemeResource Rule}" BorderThickness="0,0,0,1" Padding="10,8" Margin="12,4,12,4" CornerRadius="12">
-                <StackPanel Spacing="5">
-                    <Grid ColumnSpacing="4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBox x:Name="Query" PlaceholderText="Find in document" AutomationProperties.Name="Search text" TextChanged="QueryChanged" KeyDown="QueryKey"/>
-                        <ToggleButton x:Name="CaseButton" Grid.Column="1" Content="Aa" AutomationProperties.Name="Match case" ToolTipService.ToolTip="Match case" Click="CaseClick"/>
-                        <Button Grid.Column="2" Style="{StaticResource QuietButton}" Click="PreviousClick" AutomationProperties.Name="Previous match" ToolTipService.ToolTip="Previous match (Shift+F3)"><FontIcon Glyph="&#xE70E;" FontSize="13"/></Button>
-                        <Button Grid.Column="3" Style="{StaticResource QuietButton}" Click="NextClick" AutomationProperties.Name="Next match" ToolTipService.ToolTip="Next match (F3)"><FontIcon Glyph="&#xE70D;" FontSize="13"/></Button>
-                        <Button Grid.Column="4" Style="{StaticResource QuietButton}" Click="HideSearchClick" AutomationProperties.Name="Close search" ToolTipService.ToolTip="Close search (Esc)"><FontIcon Glyph="&#xE711;" FontSize="13"/></Button>
+            <app:Splitter x:Name="SidebarGrip" Width="7" Margin="0,0,-3,0" HorizontalAlignment="Right" Background="Transparent"
+                          PointerPressed="GripPressed" PointerMoved="GripMoved" PointerReleased="GripReleased" PointerCaptureLost="GripLost"
+                          DoubleTapped="GripDoubleTapped" ToolTipService.ToolTip="Drag to resize. Double-click to reset."/>
+        </Grid>
+
+        <!-- Documents -->
+        <Grid Grid.Row="1" Grid.Column="1" Background="{ThemeResource PagePaper}">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Grid x:Name="PageHeading" Height="34" Padding="3,0,4,0" ColumnSpacing="3" Background="{ThemeResource ToolbarPaper}" BorderBrush="{ThemeResource Rule}" BorderThickness="0,0,0,1">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Button Click="SidebarClick" Style="{StaticResource QuietButton}" AutomationProperties.Name="Toggle sidebar" ToolTipService.ToolTip="Toggle sidebar (Ctrl+B)"><FontIcon Glyph="&#xE700;" FontSize="14"/></Button>
+                <ListView Grid.Column="1" x:Name="DocumentsList" HorizontalAlignment="Left" VerticalAlignment="Stretch" Padding="0" BorderBrush="{ThemeResource Rule}" BorderThickness="1,0,0,0" SelectionMode="Single" SelectionChanged="DocumentSelected" AutomationProperties.Name="Document tabs" ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <ListView.ItemsPanel><ItemsPanelTemplate><ItemsStackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListView.ItemsPanel>
+                    <ListView.ItemContainerStyle><StaticResource ResourceKey="DocumentTab"/></ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate><DataTemplate xmlns:local="using:Texticle" x:DataType="local:EditorDocument">
+                        <StackPanel Orientation="Horizontal" Spacing="5" Background="Transparent" RightTapped="TabRightTapped" PointerPressed="TabPointerPressed" ToolTipService.ToolTip="{x:Bind Tip,Mode=OneWay}">
+                            <TextBlock Text="{x:Bind Name,Mode=OneWay}" MaxWidth="170" VerticalAlignment="Center" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{x:Bind DirtyMark,Mode=OneWay}" VerticalAlignment="Center" FontSize="8" Foreground="{ThemeResource AccentInk}"/>
+                            <Button Click="TabCloseClick" Tag="{Binding}" Style="{StaticResource QuietButton}" MinWidth="20" Height="20" CornerRadius="4" AutomationProperties.Name="Close document"><FontIcon Glyph="&#xE711;" FontSize="8"/></Button>
+                        </StackPanel>
+                    </DataTemplate></ListView.ItemTemplate>
+                </ListView>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+                    <Button x:Name="PreviewButton" Visibility="Collapsed" Style="{StaticResource QuietButton}" Click="PreviewClick" AutomationProperties.Name="Toggle Markdown preview" ToolTipService.ToolTip="Markdown preview (Ctrl+Shift+V)"><FontIcon Glyph="&#xE8A1;" FontSize="14"/></Button>
+                    <Button Style="{StaticResource QuietButton}" Click="NewClick" AutomationProperties.Name="New document" ToolTipService.ToolTip="New document (Ctrl+N)"><FontIcon Glyph="&#xE710;" FontSize="13"/></Button>
+                    <Button Style="{StaticResource QuietButton}" Click="FindClick" AutomationProperties.Name="Find text" ToolTipService.ToolTip="Find (Ctrl+F)"><FontIcon Glyph="&#xE721;" FontSize="14"/></Button>
+                    <Button Style="{StaticResource QuietButton}" Click="SaveClick" AutomationProperties.Name="Save file" ToolTipService.ToolTip="Save (Ctrl+S)"><FontIcon Glyph="&#xE74E;" FontSize="14"/></Button>
+                </StackPanel>
+            </Grid>
+            <Border x:Name="SearchPanel" Visibility="Collapsed" Grid.Row="1" Background="{ThemeResource ToolbarPaper}" BorderBrush="{ThemeResource Rule}" BorderThickness="0,0,0,1" Padding="8,4">
+                <StackPanel Spacing="4">
+                    <Grid ColumnSpacing="3"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="420"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBox x:Name="Query" Style="{StaticResource FieldBox}" PlaceholderText="Find in document" AutomationProperties.Name="Search text" TextChanged="QueryChanged" KeyDown="QueryKey"/>
+                        <ToggleButton x:Name="CaseButton" Grid.Column="1" Style="{StaticResource OptionToggle}" Content="Aa" AutomationProperties.Name="Match case" ToolTipService.ToolTip="Match case (Alt+C)" Click="SearchOptionClick"/>
+                        <ToggleButton x:Name="WordButton" Grid.Column="2" Style="{StaticResource OptionToggle}" AutomationProperties.Name="Whole word" ToolTipService.ToolTip="Whole word (Alt+W)" Click="SearchOptionClick"><TextBlock Text="ab" TextDecorations="Underline"/></ToggleButton>
+                        <ToggleButton x:Name="RegexButton" Grid.Column="3" Style="{StaticResource OptionToggle}" Content=".*" AutomationProperties.Name="Regular expression" ToolTipService.ToolTip="Regular expression (Alt+R)" Click="SearchOptionClick"/>
+                        <Button Grid.Column="4" Style="{StaticResource QuietButton}" Click="PreviousClick" AutomationProperties.Name="Previous match" ToolTipService.ToolTip="Previous match (Shift+F3)"><FontIcon Glyph="&#xE70E;" FontSize="12"/></Button>
+                        <Button Grid.Column="5" Style="{StaticResource QuietButton}" Click="NextClick" AutomationProperties.Name="Next match" ToolTipService.ToolTip="Next match (F3)"><FontIcon Glyph="&#xE70D;" FontSize="12"/></Button>
+                        <TextBlock Grid.Column="6" x:Name="SearchMessage" Margin="6,0,0,0" Style="{StaticResource StatusText}" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+                        <Button Grid.Column="8" Style="{StaticResource QuietButton}" Click="HideSearchClick" AutomationProperties.Name="Close search" ToolTipService.ToolTip="Close search (Esc)"><FontIcon Glyph="&#xE711;" FontSize="11"/></Button>
                     </Grid>
-                    <Grid x:Name="ReplaceRow" ColumnSpacing="6"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBox x:Name="Replacement" PlaceholderText="Replace with" AutomationProperties.Name="Replacement text"/>
-                        <Button Grid.Column="1" Content="Replace" Click="ReplaceClick"/><Button Grid.Column="2" Content="Replace all" Click="ReplaceAllClick"/>
+                    <Grid x:Name="ReplaceRow" ColumnSpacing="3"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="420"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBox x:Name="Replacement" Style="{StaticResource FieldBox}" PlaceholderText="Replace with" AutomationProperties.Name="Replacement text" KeyDown="ReplacementKey"/>
+                        <Button Grid.Column="1" Style="{StaticResource TextButton}" Content="Replace" Click="ReplaceClick"/><Button Grid.Column="2" Style="{StaticResource TextButton}" Content="Replace all" Click="ReplaceAllClick"/>
                     </Grid>
-                    <TextBlock x:Name="SearchMessage" FontSize="12" Foreground="{ThemeResource MutedInk}" AutomationProperties.LiveSetting="Polite"/>
                 </StackPanel>
             </Border>
 
-                <Grid Grid.Row="2" x:Name="Page" Padding="25,17,25,15">
-                    <Grid x:Name="EditorHost">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <Grid x:Name="Gutter" Visibility="Collapsed" IsHitTestVisible="False" Margin="0,0,12,0"
-                              AutomationProperties.AccessibilityView="Raw">
-                            <Grid.Resources>
-                                <Style x:Key="LineNumberStyle" TargetType="TextBlock">
-                                    <Setter Property="FontFamily" Value="Consolas"/>
-                                    <Setter Property="Foreground" Value="{ThemeResource MutedInk}"/>
-                                    <Setter Property="TextAlignment" Value="Right"/>
-                                    <Setter Property="AutomationProperties.AccessibilityView" Value="Raw"/>
-                                </Style>
-                            </Grid.Resources>
-                            <TextBlock x:Name="GutterMeasure" Style="{StaticResource LineNumberStyle}" Opacity="0" VerticalAlignment="Top"/>
-                            <Canvas x:Name="GutterRows" SizeChanged="GutterSizeChanged">
-                                <Canvas.Clip><RectangleGeometry/></Canvas.Clip>
-                            </Canvas>
-                        </Grid>
-                        <Grid x:Name="EditorSlot" Grid.Column="1"/>
+            <Grid Grid.Row="2" x:Name="Page" Padding="14,8,0,2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="PreviewColumn" Width="0"/></Grid.ColumnDefinitions>
+                <!-- Rendered Markdown. Native text only: nothing in a document is executed, fetched or opened without asking. -->
+                <Border x:Name="PreviewPane" Grid.Column="1" Visibility="Collapsed" Margin="0,-8,0,-2" BorderBrush="{ThemeResource Rule}" BorderThickness="1,0,0,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" Padding="18,12,22,16">
+                        <StackPanel x:Name="PreviewBody" MaxWidth="820" HorizontalAlignment="Left"/>
+                    </ScrollViewer>
+                </Border>
+                <Grid x:Name="EditorHost">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Grid x:Name="Gutter" Visibility="Collapsed" IsHitTestVisible="False" Margin="0,0,10,0"
+                          AutomationProperties.AccessibilityView="Raw">
+                        <Grid.Resources>
+                            <Style x:Key="LineNumberStyle" TargetType="TextBlock">
+                                <Setter Property="FontFamily" Value="Consolas"/>
+                                <Setter Property="Foreground" Value="{ThemeResource MutedInk}"/>
+                                <Setter Property="TextAlignment" Value="Right"/>
+                                <Setter Property="AutomationProperties.AccessibilityView" Value="Raw"/>
+                            </Style>
+                        </Grid.Resources>
+                        <TextBlock x:Name="GutterMeasure" Style="{StaticResource LineNumberStyle}" Opacity="0" VerticalAlignment="Top"/>
+                        <Canvas x:Name="GutterRows" SizeChanged="GutterSizeChanged">
+                            <Canvas.Clip><RectangleGeometry/></Canvas.Clip>
+                        </Canvas>
                     </Grid>
-                    <StackPanel x:Name="StartSurface" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
-                        <Viewbox Width="102" Height="92" IsHitTestVisible="False">
-                            <Canvas Width="104" Height="92">
-                                <Path Data="M 18,22 Q 18,15 25,14 L 65,5 Q 72,4 72,11 L 72,62 Q 72,68 65,70 L 25,79 Q 18,80 18,73 Z" Fill="{ThemeResource KeyFill}" Stroke="{ThemeResource AccentInk}" Opacity="0.55"/>
-                                <Path Data="M 28,19 Q 28,12 35,12 L 78,12 Q 85,12 85,19 L 85,71 Q 85,78 78,78 L 35,78 Q 28,78 28,71 Z" Fill="{ThemeResource KeyFill}" Stroke="{ThemeResource AccentInk}" Opacity="0.8"/>
-                                <Path Data="M 34,25 Q 34,18 41,19 L 83,26 Q 90,27 90,34 L 90,81 Q 90,88 83,87 L 41,80 Q 34,79 34,72 Z" Stroke="{ThemeResource AccentInk}">
-                                    <Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop x:Name="PaperLight"/><GradientStop x:Name="PaperShade" Offset="1"/></LinearGradientBrush></Path.Fill>
-                                </Path>
-                                <Path Stroke="#D7FFFFFF" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 45,38 L 74,43 M 45,47 L 65,50 M 45,56 L 70,60"/>
-                            </Canvas>
-                        </Viewbox>
-                        <TextBlock Text="Blank document" FontSize="28" FontWeight="SemiBold" CharacterSpacing="-30" Foreground="{ThemeResource PageInk}" HorizontalAlignment="Center"/>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="7" Margin="0,4,0,0">
-                            <Button Content="Start writing" Click="StartWritingClick" CornerRadius="14" Padding="16,7" Background="{ThemeResource KeyFill}" BorderBrush="{ThemeResource Rule}"/>
-                            <Button Content="Open file…" Click="OpenClick" CornerRadius="14" Padding="16,7" Background="Transparent" BorderBrush="{ThemeResource Rule}"/>
-                        </StackPanel>
+                    <Grid x:Name="EditorSlot" Grid.Column="1"/>
+                </Grid>
+                <StackPanel x:Name="StartSurface" Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                    <Viewbox Width="72" Height="64" IsHitTestVisible="False">
+                        <Canvas Width="104" Height="92">
+                            <Path Data="M 18,22 Q 18,15 25,14 L 65,5 Q 72,4 72,11 L 72,62 Q 72,68 65,70 L 25,79 Q 18,80 18,73 Z" Fill="{ThemeResource KeyFill}" Stroke="{ThemeResource AccentInk}" Opacity="0.55"/>
+                            <Path Data="M 28,19 Q 28,12 35,12 L 78,12 Q 85,12 85,19 L 85,71 Q 85,78 78,78 L 35,78 Q 28,78 28,71 Z" Fill="{ThemeResource KeyFill}" Stroke="{ThemeResource AccentInk}" Opacity="0.8"/>
+                            <Path Data="M 34,25 Q 34,18 41,19 L 83,26 Q 90,27 90,34 L 90,81 Q 90,88 83,87 L 41,80 Q 34,79 34,72 Z" Stroke="{ThemeResource AccentInk}">
+                                <Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop x:Name="PaperLight"/><GradientStop x:Name="PaperShade" Offset="1"/></LinearGradientBrush></Path.Fill>
+                            </Path>
+                            <Path Stroke="#D7FFFFFF" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 45,38 L 74,43 M 45,47 L 65,50 M 45,56 L 70,60"/>
+                        </Canvas>
+                    </Viewbox>
+                    <TextBlock Text="Blank document" FontSize="18" FontWeight="SemiBold" CharacterSpacing="-20" Foreground="{ThemeResource PageInk}" HorizontalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" Margin="0,2,0,0">
+                        <Button Content="Start writing" Click="StartWritingClick" Style="{StaticResource TextButton}" Background="{ThemeResource KeyFill}" BorderBrush="{ThemeResource Rule}"/>
+                        <Button Content="Open file…" Click="OpenClick" Style="{StaticResource TextButton}" Background="Transparent" BorderBrush="{ThemeResource Rule}"/>
                     </StackPanel>
-                </Grid>
-            <Border Grid.Row="3" BorderBrush="{ThemeResource Rule}" CornerRadius="8" Margin="10,0,10,7" BorderThickness="0" Background="{ThemeResource ToolbarPaper}">
-                <Grid Padding="9,0" ColumnSpacing="12">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <TextBlock x:Name="PositionLabel" FontSize="12" Foreground="{ThemeResource MutedInk}" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="1" x:Name="StatsLabel" FontSize="12" Foreground="{ThemeResource MutedInk}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Grid.Column="2" x:Name="FormatLabel" FontSize="12" Foreground="{ThemeResource MutedInk}" VerticalAlignment="Center"/>
-                    <Button Grid.Column="3" x:Name="FocusButton" Click="FocusClick" Style="{StaticResource QuietButton}" AutomationProperties.Name="Toggle focus mode" ToolTipService.ToolTip="Focus mode (F11)"><FontIcon Glyph="&#xE740;" FontSize="14"/></Button>
-                </Grid>
-            </Border>
+                </StackPanel>
             </Grid>
+        </Grid>
+
+        <!-- Status bar -->
+        <Grid Grid.Row="2" Grid.ColumnSpan="2" Padding="10,0,4,0" ColumnSpacing="14" Background="{ThemeResource ToolbarPaper}" BorderBrush="{ThemeResource Rule}" BorderThickness="0,1,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock x:Name="PositionLabel" Style="{StaticResource StatusText}"/>
+            <TextBlock Grid.Column="1" x:Name="SelectionLabel" Style="{StaticResource StatusText}" Foreground="{ThemeResource AccentInk}"/>
+            <TextBlock Grid.Column="2" x:Name="StatsLabel" Style="{StaticResource StatusText}" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Grid.Column="3" x:Name="NoteLabel" Style="{StaticResource StatusText}" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+            <StackPanel Grid.Column="4" x:Name="FormatButtons" Orientation="Horizontal" Spacing="1">
+                <Button x:Name="IndentButton" Style="{StaticResource StatusButton}" AutomationProperties.Name="Indentation" ToolTipService.ToolTip="Indentation"/>
+                <Button x:Name="EncodingButton" Style="{StaticResource StatusButton}" AutomationProperties.Name="Encoding" ToolTipService.ToolTip="Encoding"/>
+                <Button x:Name="EolButton" Style="{StaticResource StatusButton}" AutomationProperties.Name="Line endings" ToolTipService.ToolTip="Line endings"/>
+                <Button x:Name="FocusButton" Click="FocusClick" Style="{StaticResource QuietButton}" Height="22" MinWidth="26" AutomationProperties.Name="Toggle focus mode" ToolTipService.ToolTip="Focus mode (F11)"><FontIcon Glyph="&#xE740;" FontSize="12"/></Button>
+            </StackPanel>
         </Grid>
     </Grid>
 </Window>

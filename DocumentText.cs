@@ -9,6 +9,27 @@ internal sealed record Heading(int Offset, int Depth, string Title);
 internal static class DocumentText
 {
     internal static readonly Encoding Utf8 = new UTF8Encoding(false, true);
+    internal static readonly Encoding Ansi = CreateAnsi();
+    private static Encoding CreateAnsi()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        return Encoding.GetEncoding(1252, EncoderFallback.ExceptionFallback, DecoderFallback.ReplacementFallback);
+    }
+
+    internal static readonly (string Label, Encoding Encoding)[] Choices =
+    [
+        ("UTF-8", Utf8), ("UTF-8 BOM", new UTF8Encoding(true, true)),
+        ("UTF-16 LE", new UnicodeEncoding(false, true, true)), ("UTF-16 BE", new UnicodeEncoding(true, true, true)),
+        ("Windows-1252", Ansi)
+    ];
+
+    internal static string Label(Encoding encoding) => encoding.CodePage switch
+    {
+        65001 => encoding.GetPreamble().Length > 0 ? "UTF-8 BOM" : "UTF-8",
+        1200 => "UTF-16 LE", 1201 => "UTF-16 BE", 12000 => "UTF-32 LE", 12001 => "UTF-32 BE", 1252 => "Windows-1252",
+        _ => encoding.WebName.ToUpperInvariant()
+    };
+
     private static readonly Encoding[] MarkedEncodings =
     [
         new UTF32Encoding(false, true, true), new UTF32Encoding(true, true, true),
@@ -21,7 +42,15 @@ internal static class DocumentText
         byte[] bytes = await File.ReadAllBytesAsync(path);
         var encoding = MarkedEncodings.FirstOrDefault(e => bytes.AsSpan().StartsWith(e.GetPreamble())) ?? Utf8;
         var skip = encoding.GetPreamble().Length;
-        var text = encoding.GetString(bytes, skip, bytes.Length - skip);
+        string text;
+        try { text = encoding.GetString(bytes, skip, bytes.Length - skip); }
+        catch (DecoderFallbackException) when (encoding == Utf8)
+        {
+            // Not UTF-8 and no byte-order mark: read it as a single-byte Windows text file.
+            if (bytes.AsSpan().Contains((byte)0)) throw new InvalidDataException("This file contains binary data. Open a plain-text file instead.");
+            encoding = Ansi;
+            text = encoding.GetString(bytes);
+        }
         if (text.Contains('\0')) throw new InvalidDataException("This file contains binary data. Open a plain-text file instead.");
         return new(text, encoding, Convert.ToHexString(SHA256.HashData(bytes)));
     }

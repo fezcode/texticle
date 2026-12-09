@@ -6,7 +6,9 @@ using Windows.UI;
 
 namespace Texticle;
 
-internal sealed record EditorOptions(ElementTheme Theme, Color Accent, int Glass, string Family, int Size, bool Wrap, bool SpellCheck, bool LineNumbers)
+internal sealed record EditorOptions(ElementTheme Theme, Color Accent, int Glass, string Family, int Size, bool Wrap, bool SpellCheck, bool LineNumbers,
+    int Indent = 0, bool AutoIndent = true, bool AutoSave = false, bool RestoreSession = true,
+    bool Preview = true, bool Hisashi = true)
 {
     internal const string DefaultFont = "Editor default";
     internal const int MinSize = 8, MaxSize = 72;
@@ -33,12 +35,18 @@ public sealed partial class SettingsDialog : ContentDialog
         WrapSwitch.IsOn = initial.Wrap;
         LineNumbersSwitch.IsOn = initial.LineNumbers;
         SpellSwitch.IsOn = initial.SpellCheck;
+        IndentChoice.SelectedIndex = initial.Indent switch { 2 => 1, 4 => 2, 8 => 3, _ => 0 };
+        AutoIndentSwitch.IsOn = initial.AutoIndent;
+        AutoSaveSwitch.IsOn = initial.AutoSave;
+        SessionSwitch.IsOn = initial.RestoreSession;
+        PreviewSwitch.IsOn = initial.Preview;
+        HisashiSwitch.IsOn = initial.Hisashi;
         foreach (var (name, rgb) in new[] { ("Iris", 0x9F8EEF), ("Ocean", 0x3E87D8), ("Jade", 0x399E87),
             ("Amber", 0xCC923A), ("Coral", 0xD77778), ("Graphite", 0x84909C) })
         {
             var color = Color.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
-            var button = new Button { Tag = color, Width = 32, Height = 32, MinWidth = 32, MinHeight = 32, Padding = new Thickness(0),
-                CornerRadius = new CornerRadius(16), Background = new SolidColorBrush(color) };
+            var button = new Button { Tag = color, Width = 26, Height = 26, MinWidth = 26, MinHeight = 26, Padding = new Thickness(0),
+                CornerRadius = new CornerRadius(13), Background = new SolidColorBrush(color) };
             AutomationProperties.SetName(button, name);
             ToolTipService.SetToolTip(button, name);
             button.Click += (_, _) => Picker.Color = color;
@@ -59,6 +67,12 @@ public sealed partial class SettingsDialog : ContentDialog
         WrapSwitch.Toggled += (_, _) => Change(options with { Wrap = WrapSwitch.IsOn });
         LineNumbersSwitch.Toggled += (_, _) => Change(options with { LineNumbers = LineNumbersSwitch.IsOn });
         SpellSwitch.Toggled += (_, _) => Change(options with { SpellCheck = SpellSwitch.IsOn });
+        IndentChoice.SelectionChanged += (_, _) => Change(options with { Indent = IndentChoice.SelectedIndex switch { 1 => 2, 2 => 4, 3 => 8, _ => 0 } });
+        AutoIndentSwitch.Toggled += (_, _) => Change(options with { AutoIndent = AutoIndentSwitch.IsOn });
+        AutoSaveSwitch.Toggled += (_, _) => Change(options with { AutoSave = AutoSaveSwitch.IsOn });
+        SessionSwitch.Toggled += (_, _) => Change(options with { RestoreSession = SessionSwitch.IsOn });
+        PreviewSwitch.Toggled += (_, _) => Change(options with { Preview = PreviewSwitch.IsOn });
+        HisashiSwitch.Toggled += (_, _) => Change(options with { Hisashi = HisashiSwitch.IsOn });
     }
 
     private void SectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
@@ -108,7 +122,7 @@ public sealed partial class SettingsDialog : ContentDialog
         HexValue.Text = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
         foreach (Button button in Swatches.Children)
         {
-            button.Content = Equals(button.Tag, color) ? new FontIcon { Glyph = "\uE73E", FontSize = 14,
+            button.Content = Equals(button.Tag, color) ? new FontIcon { Glyph = "\uE73E", FontSize = 12,
                 Foreground = new SolidColorBrush((color.R * 299 + color.G * 587 + color.B * 114) > 145000 ? Microsoft.UI.Colors.Black : Microsoft.UI.Colors.White) } : null;
         }
         GlassValue.Text = $"{options.Glass}%";

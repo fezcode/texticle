@@ -16,23 +16,41 @@
 
 Drop a folder onto the window to open it in Explorer. Press **Ctrl+P** and type part of a name or path to find a file inside. Texticle follows changes to the folder and remembers it the next time you launch.
 
-Each document opens in a tab. Markdown headings appear in the outline as you write. Select a heading to jump there, or press **F11** to put the sidebar and tabs away while you work.
+Each document opens in a tab. Markdown headings appear in the outline as you write. Select a heading to jump there, or press **F11** to put the sidebar and tabs away while you work. Drag the edge of the sidebar to resize it; double-click the edge to reset it.
+
+## Markdown preview
+
+A Markdown file opens with a rendered preview beside it that follows your edits. Press **Ctrl+Shift+V** or use the preview button in the tab bar to hide or show it.
+
+The preview is built to be safe with files you did not write. It draws headings, lists, tables, quotes, and code with native text controls: there is no browser engine, so HTML and scripts in a document appear as plain characters and never run. Images are not loaded from the network or from disk; the preview shows their description instead. Only `http`, `https`, and `mailto` links can be selected, and Texticle shows the full address and asks before opening one. Other link types, such as `file:` and app protocols, stay plain text.
 
 ## Find your place
 
 Press **Ctrl+F** and start typing. Texticle brings the active match into view, highlights the word, and shows its position among the results. **Enter** advances and **Shift+Enter** goes back. Use **Ctrl+H** to replace one occurrence or all matches in the document.
 
+The three buttons beside the Find field match case (**Alt+C**), whole words (**Alt+W**), and regular expressions (**Alt+R**). In a regular expression, `^` and `$` match the start and end of each line, and the replacement can use groups such as `$1`, plus `\n` and `\t`. **Ctrl+F3** searches for the word under the caret.
+
 ![The word pier highlighted in light mode, with the Find field focused and the match count visible](docs/images/find.png)
+
+## Shape the text
+
+The **Lines** menu works on the selected lines, or on the whole document when nothing is selected: sort (A to Z, Z to A, natural, by length, reversed, shuffled), remove duplicate or blank lines, number lines, trim or collapse whitespace, convert tabs and spaces, and wrap paragraphs at 80, 100, or 120 columns. It also duplicates, moves, joins, deletes, indents, and comments lines.
+
+The **Text** menu works on the selection, or on the word under the caret: change case (including camelCase, snake_case, and kebab-case), surround with brackets or quotes, and apply Markdown formatting such as bold, links, headings, lists, and task items. **Convert** formats or minifies JSON and encodes or decodes Base64, URLs, and HTML. **Document statistics** counts characters, words, sentences, and paragraphs for the document and the selection.
+
+**Edit → Insert** adds the date, time, a GUID, the file name, or filler text. **Enter** keeps the indentation of the line above and continues a list in Markdown and plain text files. **Tab** and **Shift+Tab** indent and outdent the selected lines.
 
 ## Make it yours
 
-Open **Settings** with **Ctrl+,**. In **Appearance**, choose a light, dark, or system theme, pick an accent color, and adjust the acrylic transparency. In **Editor**, choose a font and size or turn on word wrap, line numbers, and spell checking. These choices apply to open documents and carry over to new ones.
+Open **Settings** with **Ctrl+,**. In **Appearance**, choose a light, dark, or system theme, pick an accent color, and adjust the acrylic transparency. In **Editor**, choose a font and size, choose whether **Tab** inserts a tab or spaces, or turn on word wrap, line numbers, spell checking, and automatic saving. These choices apply to open documents and carry over to new ones. Preferences are stored in `%APPDATA%\fezcode\Texticle`.
 
 ## Working with files
 
-Texticle opens UTF-8 and recognizes UTF-16 and UTF-32 by their byte-order marks. It preserves the encoding on save. In a file with mixed line endings, edits use the most common ending. The status bar shows the active document’s total lines and words alongside the cursor position, encoding, and line ending. A wrapped line keeps one line number.
+Texticle opens UTF-8 and recognizes UTF-16 and UTF-32 by their byte-order marks. A file that is none of these opens as Windows-1252. It preserves the encoding on save. In a file with mixed line endings, edits use the most common ending. The status bar shows the cursor position, the size of the selection, and the document’s lines, words, and characters. Select the indentation, encoding, or line-ending button there to change it for the next save. A wrapped line keeps one line number.
 
-If another program changes a file while you have it open, Texticle asks whether to save a copy or overwrite it. Closing a tab with unsaved edits gives you a chance to save first.
+Texticle reopens the files you had open last time and lists recent files under **File → Open recent**. **Ctrl+Shift+T** reopens the tab you just closed. Right-click a tab to close the others, copy its path, or show it in File Explorer; middle-click closes it.
+
+If another program changes a file you have not edited, Texticle reloads it when you return to the window. If you have unsaved edits, it asks whether to save a copy or overwrite the file. Closing a tab with unsaved edits gives you a chance to save first.
 
 ## Keyboard shortcuts
 
@@ -41,13 +59,33 @@ If another program changes a file while you have it open, Texticle asks whether 
 | Open a file / folder workspace | Ctrl+O / Ctrl+Shift+O |
 | Find a file in the workspace | Ctrl+P |
 | New document / close current tab | Ctrl+N / Ctrl+W |
+| New window / reopen closed tab | Ctrl+Shift+N / Ctrl+Shift+T |
 | Next tab / previous tab | Ctrl+Tab / Ctrl+Shift+Tab |
 | Save / Save as | Ctrl+S / Ctrl+Shift+S |
 | Find / replace | Ctrl+F / Ctrl+H |
 | Next match / previous match | F3 / Shift+F3 |
-| Go to line | Ctrl+G |
+| Find the word under the caret | Ctrl+F3 |
+| Go to line / matching bracket | Ctrl+G / Ctrl+Shift+\ |
+| Duplicate line or selection | Ctrl+D |
+| Move lines up / down | Alt+Up / Alt+Down |
+| Delete lines / join lines | Ctrl+Shift+K / Ctrl+J |
+| Insert line below / above | Ctrl+Enter / Ctrl+Shift+Enter |
+| Indent / outdent lines | Tab or Ctrl+] / Shift+Tab or Ctrl+[ |
+| Toggle comment | Ctrl+/ |
+| Select line / select word | Ctrl+L / Alt+W |
+| Uppercase / lowercase | Ctrl+Shift+U / Ctrl+U |
+| Bold / italic / inline code / link | Ctrl+Shift+B / Ctrl+I / Ctrl+` / Ctrl+K |
+| Heading 1, 2, 3 | Ctrl+1 / Ctrl+2 / Ctrl+3 |
+| Insert date and time | F5 |
+| Word wrap | Alt+Z |
+| Text size up / down / reset | Ctrl++ / Ctrl+− / Ctrl+0 |
 | Toggle sidebar / focus mode | Ctrl+B / F11 |
+| Markdown preview | Ctrl+Shift+V |
 | Open Settings | Ctrl+, |
+
+## Hisashi menu bar
+
+When [Hisashi](https://github.com/fezcode/Hisashi) is running, Texticle publishes its menus to Hisashi’s menu bar over the hoswl protocol, and a command chosen there runs in the Texticle window. Turn this off under **Settings → Editor → Menus in the Hisashi menu bar**.
 
 ## Install
 

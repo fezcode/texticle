@@ -69,6 +69,6 @@ workflow from the tagged commit, so tag a commit that already contains it.
 
 - Never clean all of `dist`; `build.ps1` only replaces `dist/<rid>`, and old
   installers stay in `dist/installer`.
-- Preferences live in `%LOCALAPPDATA%\Texticle`; the uninstaller keeps them unless
+- Preferences live in `%APPDATA%\fezcode\Texticle`; the uninstaller keeps them unless
   the user chooses to remove settings.
 - Keep the Forge ID `com.fezcode.texticle` stable.

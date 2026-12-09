@@ -99,6 +99,8 @@ public sealed partial class MainWindow
             label.Text = (line + 1).ToString();
             label.Width = GutterRows.ActualWidth;
             label.FontSize = GutterMeasure.FontSize;
+            label.Opacity = line == currentLine ? 1 : 0.62;
+            label.FontWeight = line == currentLine ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
             Canvas.SetTop(label, y + (rect.Height - GutterMeasure.ActualHeight) / 2);
         }
         while (GutterRows.Children.Count > used) GutterRows.Children.RemoveAt(GutterRows.Children.Count - 1);

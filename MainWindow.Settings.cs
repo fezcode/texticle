@@ -15,7 +15,8 @@ public sealed partial class MainWindow
 
     private async Task ShowSettings()
     {
-        var options = new EditorOptions(Root.RequestedTheme, accent, glassAmount, fontName, fontSize, wrap, spellCheck, showLineNumbers);
+        var options = new EditorOptions(Root.RequestedTheme, accent, glassAmount, fontName, fontSize, wrap, spellCheck, showLineNumbers,
+            indentWidth, autoIndent, autoSave, restoreSession, previewWanted, hisashiMenus);
         var dialog = new SettingsDialog(options, acrylic != null, ApplySettings) { XamlRoot = Root.XamlRoot, RequestedTheme = options.Theme };
         await dialog.ShowAsync();
         SavePreferences();
@@ -25,7 +26,8 @@ public sealed partial class MainWindow
     private void ApplySettings(EditorOptions settings)
     {
         if (Root.RequestedTheme != settings.Theme) Root.RequestedTheme = settings.Theme;
-        if (accent != settings.Accent)
+        bool recolor = accent != settings.Accent;
+        if (recolor)
         {
             accent = settings.Accent;
             ApplyPalette();
@@ -33,12 +35,19 @@ public sealed partial class MainWindow
         glassAmount = settings.Glass;
         UpdateGlass();
         darkItem.IsChecked = Root.ActualTheme == ElementTheme.Dark;
+        indentWidth = settings.Indent; autoIndent = settings.AutoIndent; restoreSession = settings.RestoreSession;
+        autoSave = settings.AutoSave;
+        if (previewWanted != settings.Preview) { previewItem.IsChecked = previewWanted = settings.Preview; UpdatePreviewLayout(); }
+        if (hisashiMenus != settings.Hisashi) { hisashiMenus = settings.Hisashi; hoswl?.SetEnabled(hisashiMenus); }
+        if (!autoSave) autoSaveTimer.Stop();
+        else if (documents.Any(d => d.IsDirty && d.FilePath != null)) autoSaveTimer.Start();
         if (showLineNumbers != settings.LineNumbers)
         {
-            showLineNumbers = settings.LineNumbers;
+            lineNumbersItem.IsChecked = showLineNumbers = settings.LineNumbers;
             UpdateGutter();
         }
-        if (fontName == settings.Family && fontSize == settings.Size && wrap == settings.Wrap && spellCheck == settings.SpellCheck) return;
+        UpdateTitle();
+        if (!recolor && fontName == settings.Family && fontSize == settings.Size && wrap == settings.Wrap && spellCheck == settings.SpellCheck) return;
         fontName = settings.Family; fontSize = settings.Size;
         wrapItem.IsChecked = wrap = settings.Wrap;
         spellCheck = settings.SpellCheck;

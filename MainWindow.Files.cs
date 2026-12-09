@@ -18,7 +18,7 @@ public sealed partial class MainWindow
         foreach (var file in await picker.PickMultipleFilesAsync()) await OpenPath(file.Path);
     }
 
-    private async Task OpenPath(string path)
+    private async Task OpenPath(string path, bool remember = true)
     {
         var existing = documents.FirstOrDefault(d => string.Equals(d.FilePath, path, StringComparison.OrdinalIgnoreCase));
         if (existing != null) { DocumentsList.SelectedItem = existing; FocusEditor(); return; }
@@ -26,6 +26,7 @@ public sealed partial class MainWindow
         var blank = documents.Count == 1 && ActiveDocument.FilePath == null && !ActiveDocument.IsDirty ? ActiveDocument : null;
         NewDocument(path, text);
         if (blank != null) documents.Remove(blank);
+        if (remember) AddRecent(path);
     }
 
     private async Task<bool> Save(EditorDocument doc, bool saveAs = false)
@@ -58,10 +59,12 @@ public sealed partial class MainWindow
             if (result != ContentDialogResult.Secondary) return false;
         }
         string snapshot = doc.Editor.Text;
-        string content = snapshot == doc.Baseline ? doc.Original : DocumentText.EditorText(snapshot).Replace("\r", doc.EndOfLine);
+        string content = snapshot == doc.Baseline && !doc.FormatChanged ? doc.Original : DocumentText.EditorText(snapshot).Replace("\r", doc.EndOfLine);
         string fingerprint = await DocumentText.WriteAsync(path, content, doc.Encoding, expectedHash);
         doc.FilePath = path; doc.Hash = fingerprint; doc.Original = content; doc.Baseline = snapshot;
+        doc.FormatChanged = false;
         doc.Notify(); UpdateTitle();
+        AddRecent(path);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(doc.Editor, doc.Name + " editor");
         return true;
     }
@@ -80,13 +83,27 @@ public sealed partial class MainWindow
         };
     }
 
-    private async Task CloseCurrent()
+    private Task CloseCurrent() => CloseDocuments([ActiveDocument]);
+
+    private async Task CloseDocuments(IReadOnlyList<EditorDocument> targets)
     {
-        var doc = ActiveDocument;
-        if (!await CanClose(doc)) return;
-        if (documents.Count == 1) NewDocument();
-        else DocumentsList.SelectedItem = documents[documents.IndexOf(doc) == 0 ? 1 : documents.IndexOf(doc) - 1];
-        documents.Remove(doc);
+        foreach (var doc in targets)
+        {
+            if (!documents.Contains(doc)) continue;
+            if (!await CanClose(doc)) break;
+            if (doc.FilePath != null)
+            {
+                closedPaths.Add(doc.FilePath);
+                if (closedPaths.Count > 20) closedPaths.RemoveAt(0);
+            }
+            if (documents.Count == 1) NewDocument();
+            else if (ReferenceEquals(DocumentsList.SelectedItem, doc))
+            {
+                int index = documents.IndexOf(doc);
+                DocumentsList.SelectedItem = documents[index == 0 ? 1 : index - 1];
+            }
+            documents.Remove(doc);
+        }
         FocusEditor();
     }
 

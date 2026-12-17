@@ -13,7 +13,7 @@ public sealed partial class MainWindow
 
     private void UpdateGutter()
     {
-        if (!showLineNumbers || displayed is not { ShowStartSurface: false } doc)
+        if (!showLineNumbers || displayed is not { ShowStartSurface: false } doc || doc.Editor is not PlainSurface { Box: var box })
         {
             Gutter.Visibility = Visibility.Collapsed;
             SetGutterScroll(null);
@@ -21,11 +21,11 @@ public sealed partial class MainWindow
         }
 
         Gutter.Visibility = Visibility.Visible;
-        GutterMeasure.FontSize = Math.Max(10, doc.Editor.FontSize * 0.8);
+        GutterMeasure.FontSize = Math.Max(10, box.FontSize * 0.8);
         GutterMeasure.Text = new string('0', Math.Max(2, lines.Count.ToString().Length));
-        doc.Editor.ApplyTemplate();
-        if (VisualTreeHelper.GetChildrenCount(doc.Editor) > 0 &&
-            VisualTreeHelper.GetChild(doc.Editor, 0) is FrameworkElement template)
+        box.ApplyTemplate();
+        if (VisualTreeHelper.GetChildrenCount(box) > 0 &&
+            VisualTreeHelper.GetChild(box, 0) is FrameworkElement template)
             SetGutterScroll(template.FindName("ContentElement") as ScrollViewer);
         QueueGutterDraw();
     }
@@ -61,7 +61,7 @@ public sealed partial class MainWindow
 
     private void DrawGutter()
     {
-        if (gutterScroll is not { } scroll || displayed is not { } doc || indexedLength < 0 ||
+        if (gutterScroll is not { } scroll || displayed?.Editor is not PlainSurface { Box: var box } || indexedLength < 0 ||
             scroll.ViewportHeight <= 0 || GutterRows.ActualWidth <= 0) return;
 
         double top = scroll.VerticalOffset;
@@ -72,10 +72,10 @@ public sealed partial class MainWindow
         Rect LineRect(int line)
         {
             int start = lines[line];
-            if (start < indexedLength) return doc.Editor.GetRectFromCharacterIndex(start, false);
+            if (start < indexedLength) return box.GetRectFromCharacterIndex(start, false);
             // The end-of-text caret has no character rectangle. A final newline creates an empty row.
             if (indexedLength == 0) return new Rect(0, 0, 0, GutterMeasure.ActualHeight);
-            var end = doc.Editor.GetRectFromCharacterIndex(indexedLength - 1, false);
+            var end = box.GetRectFromCharacterIndex(indexedLength - 1, false);
             return new Rect(0, end.Bottom, 0, end.Height);
         }
 

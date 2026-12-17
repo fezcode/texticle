@@ -48,13 +48,14 @@ public sealed partial class MainWindow : Window
             }
             Page.Padding = e.NewSize.Width < 660 ? new Thickness(8, 8, 0, 2) : new Thickness(14, 8, 0, 2);
             UpdatePreviewLayout();
-            IndentButton.Visibility = EncodingButton.Visibility = EolButton.Visibility = e.NewSize.Width < 560 ? Visibility.Collapsed : Visibility.Visible;
+            UpdateStatusButtons();
             StatsLabel.Visibility = e.NewSize.Width < 700 ? Visibility.Collapsed : Visibility.Visible;
         };
         Root.ActualThemeChanged += (_, _) =>
         {
             darkItem.IsChecked = Root.ActualTheme == ElementTheme.Dark;
             UpdateGlass();
+            RebuildRichPages();
             ApplyEditorOptions();
             RenderPreview();
         };
@@ -144,6 +145,7 @@ public sealed partial class MainWindow : Window
 
         var file = Menu("File").Items;
         Command(file, "New document", Sync(() => NewDocument()), VirtualKey.N, shortcut: "Ctrl+N");
+        Command(file, "New rich text document", Sync(NewRichDocument));
         Command(file, "New window", Sync(NewWindow), VirtualKey.N, ctrlShift, "Ctrl+Shift+N");
         Command(file, "Open file…", PickFiles, VirtualKey.O, shortcut: "Ctrl+O");
         recentMenu = new MenuFlyoutSubItem { Text = "Open recent" };
@@ -169,9 +171,9 @@ public sealed partial class MainWindow : Window
         Text(edit, "Undo", () => { if (Editor.CanUndo) Editor.Undo(); }, shortcut: "Ctrl+Z");
         Text(edit, "Redo", () => { if (Editor.CanRedo) Editor.Redo(); }, shortcut: "Ctrl+Y");
         Rule(edit);
-        Text(edit, "Cut", () => Editor.CutSelectionToClipboard(), shortcut: "Ctrl+X");
-        Text(edit, "Copy", () => Editor.CopySelectionToClipboard(), shortcut: "Ctrl+C");
-        Text(edit, "Paste", () => Editor.PasteFromClipboard(), shortcut: "Ctrl+V");
+        Text(edit, "Cut", () => Editor.Cut(), shortcut: "Ctrl+X");
+        Text(edit, "Copy", () => Editor.Copy(), shortcut: "Ctrl+C");
+        Text(edit, "Paste", () => Editor.Paste(), shortcut: "Ctrl+V");
         Text(edit, "Select all", () => Editor.SelectAll(), shortcut: "Ctrl+A");
         Text(edit, "Select line", SelectLines, VirtualKey.L, shortcut: "Ctrl+L");
         Text(edit, "Select word", SelectWord, VirtualKey.W, alt, "Alt+W");
@@ -289,6 +291,8 @@ public sealed partial class MainWindow : Window
         Rule(text);
         Command(text, "Document statistics…", ShowStatistics);
 
+        ConfigureRich([lines, convert, markdown]);
+
         var view = Menu("View").Items;
         Command(view, "Toggle sidebar", Sync(ToggleSidebar), VirtualKey.B, shortcut: "Ctrl+B");
         Command(view, "Focus mode", Sync(ToggleFocus), VirtualKey.F11, none, "F11");
@@ -312,7 +316,7 @@ public sealed partial class MainWindow : Window
         Rule(view);
         Command(view, "Increase text size", Sync(() => Zoom(1)), VirtualKey.Add, shortcut: "Ctrl++");
         Command(view, "Decrease text size", Sync(() => Zoom(-1)), VirtualKey.Subtract, shortcut: "Ctrl+−");
-        Command(view, "Reset text size", Sync(() => { fontSize = 17; ApplyEditorOptions(); SavePreferences(); }), VirtualKey.Number0, shortcut: "Ctrl+0");
+        Command(view, "Reset text size", Sync(() => Zoom(0)), VirtualKey.Number0, shortcut: "Ctrl+0");
         Rule(view);
         Command(view, "Next document", Sync(() => Cycle(1)), VirtualKey.Tab, ctrl, "Ctrl+Tab");
         Command(view, "Previous document", Sync(() => Cycle(-1)), VirtualKey.Tab, ctrlShift, "Ctrl+Shift+Tab");
@@ -389,6 +393,76 @@ public sealed partial class MainWindow : Window
 
     private EditorDocument NewDocument(string? path = null, DiskText? disk = null, bool startSurface = false)
     {
+        var doc = new EditorDocument(path == null ? $"Untitled {++untitled}" : "") { FilePath = path, ShowStartSurface = startSurface };
+        if (disk != null) Fill(doc, disk);
+        else Attach(doc, CreatePlain(doc));
+        documents.Add(doc);
+        DocumentsList.SelectedItem = doc;
+        return doc;
+    }
+
+    /// <summary>Puts a file's content into a document, changing the kind of editor when the content calls for it.</summary>
+    private void Fill(EditorDocument doc, DiskText disk)
+    {
+        doc.Hash = disk.Fingerprint;
+        doc.Encoding = disk.Encoding;
+        doc.FormatChanged = false;
+        if (disk.Rtf is { } rtf)
+        {
+            doc.Losses = RtfFile.Losses(rtf);
+            doc.SavedByHand = false;
+            Attach(doc, CreateRich(doc, rtf));
+            return;
+        }
+        doc.Original = disk.Content; doc.EndOfLine = DocumentText.LineEnding(disk.Content);
+        if (doc.Editor is not PlainSurface) Attach(doc, CreatePlain(doc));
+        var editor = ((PlainSurface)doc.Editor).Box;
+        editor.Text = DocumentText.EditorText(disk.Content);
+        doc.Baseline = editor.Text;
+        editor.ClearUndoRedoHistory();
+    }
+
+    private void Attach(EditorDocument doc, TextSurface surface)
+    {
+        if (displayed == doc) ClearMatch();
+        bool focused = displayed == doc && doc.Editor.Input.FocusState != FocusState.Unfocused;
+        doc.Editor = surface;
+        AutomationProperties.SetName(surface.Input, doc.Name + " editor");
+        ApplyEditorOptions(surface);
+        surface.Input.PreviewKeyDown += async (_, e) =>
+        {
+            if (displayed != doc) return;
+            var held = HeldModifiers();
+            if (doc.Rich != null && richShortcuts.TryGetValue((e.Key, held), out var format))
+            {
+                e.Handled = true;
+                await Run(format);
+            }
+            else if (editorShortcuts.TryGetValue((e.Key, held), out var command))
+            {
+                e.Handled = true;
+                if (doc.Rich != null && plainShortcuts.Contains((e.Key, held))) return;
+                await Run(() => { command(); return Task.CompletedTask; });
+            }
+            else if (e.Key == VirtualKey.Tab && (held & ~VirtualKeyModifiers.Shift) == VirtualKeyModifiers.Control)
+            {
+                // The text box would type a tab before the window's own shortcut is reached.
+                e.Handled = true;
+                await Run(() => { Cycle(held == VirtualKeyModifiers.Control ? 1 : -1); return Task.CompletedTask; });
+            }
+            else if (e.Key == VirtualKey.Tab && (held & ~VirtualKeyModifiers.Shift) == 0)
+            {
+                e.Handled = true;
+                TabKey(held == VirtualKeyModifiers.Shift);
+            }
+            else if (e.Key == VirtualKey.Enter && held == VirtualKeyModifiers.None && autoIndent && doc.Rich == null) e.Handled = SmartEnter(doc);
+        };
+        if (displayed == doc) ShowEditor(doc);
+        if (focused) FocusEditor();
+    }
+
+    private PlainSurface CreatePlain(EditorDocument doc)
+    {
         var editor = new TextBox
         {
             AcceptsReturn = true, IsSpellCheckEnabled = false,
@@ -403,65 +477,45 @@ public sealed partial class MainWindow : Window
             editor.Resources[key] = transparent;
         editor.Background = editor.BorderBrush = transparent;
         ScrollViewer.SetVerticalScrollBarVisibility(editor, ScrollBarVisibility.Auto);
-        var doc = new EditorDocument(editor, path == null ? $"Untitled {++untitled}" : "") { FilePath = path, ShowStartSurface = startSurface };
-        if (disk != null)
-        {
-            doc.Original = disk.Content; doc.EndOfLine = DocumentText.LineEnding(disk.Content);
-            doc.Encoding = disk.Encoding; doc.Hash = disk.Fingerprint;
-            editor.Text = DocumentText.EditorText(disk.Content);
-            doc.Baseline = editor.Text;
-            editor.ClearUndoRedoHistory();
-        }
-        AutomationProperties.SetName(editor, doc.Name + " editor");
-        ApplyEditorOptions(editor);
-        editor.Loaded += (_, _) => { if (displayed == doc) UpdateGutter(); };
-        editor.TextChanging += (_, _) => { if (displayed == doc) indexedLength = -1; };
+        var surface = new PlainSurface(editor);
+        bool Shown() => displayed == doc && doc.Editor == surface;
+        editor.Loaded += (_, _) => { if (Shown()) UpdateGutter(); };
+        editor.TextChanging += (_, _) => { if (Shown()) indexedLength = -1; };
         editor.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) =>
         {
-            if (displayed == doc && doc.ShowStartSurface) BeginWriting();
+            if (Shown() && doc.ShowStartSurface) BeginWriting();
         }), true);
-        editor.PreviewKeyDown += async (_, e) =>
-        {
-            if (displayed != doc) return;
-            var held = HeldModifiers();
-            if (editorShortcuts.TryGetValue((e.Key, held), out var command))
-            {
-                e.Handled = true;
-                await Run(() => { command(); return Task.CompletedTask; });
-            }
-            else if (e.Key == VirtualKey.Tab && (held & ~VirtualKeyModifiers.Shift) == 0)
-            {
-                e.Handled = true;
-                TabKey(held == VirtualKeyModifiers.Shift);
-            }
-            else if (e.Key == VirtualKey.Enter && held == VirtualKeyModifiers.None && autoIndent) e.Handled = SmartEnter(doc);
-        };
         editor.TextChanged += (_, _) =>
         {
+            if (doc.Editor != surface) return;
             if (doc.ShowStartSurface && editor.Text.Length > 0)
             {
                 doc.ShowStartSurface = false;
                 if (displayed == doc) SetPanel(StartSurface, false);
             }
-            doc.Notify();
-            if (displayed != doc) return;
-            UpdateTitle();
-            if (!analysisTimer.IsEnabled) analysisTimer.Start();
-            if (autoSave) { autoSaveTimer.Stop(); autoSaveTimer.Start(); }
+            DocumentChanged(doc);
         };
-        editor.SelectionChanged += (_, _) =>
+        editor.SelectionChanged += (_, _) => { if (Shown()) CaretMoved(surface); };
+        return surface;
+    }
+
+    private void DocumentChanged(EditorDocument doc)
+    {
+        doc.Notify();
+        if (displayed != doc) return;
+        UpdateTitle();
+        if (!analysisTimer.IsEnabled) analysisTimer.Start();
+        if (autoSave) { autoSaveTimer.Stop(); autoSaveTimer.Start(); }
+    }
+
+    private void CaretMoved(TextSurface editor)
+    {
+        if (matchEditor == editor && (editor.SelectionStart != matchStart || editor.SelectionLength != matchLength))
         {
-            if (displayed != doc) return;
-            if (matchEditor == editor && (editor.SelectionStart != matchStart || editor.SelectionLength != matchLength))
-            {
-                ClearMatch();
-                UpdateMatches();
-            }
-            UpdatePosition();
-        };
-        documents.Add(doc);
-        DocumentsList.SelectedItem = doc;
-        return doc;
+            ClearMatch();
+            UpdateMatches();
+        }
+        UpdatePosition();
     }
 
     private void DocumentSelected(object sender, SelectionChangedEventArgs e)
@@ -469,13 +523,20 @@ public sealed partial class MainWindow : Window
         if (DocumentsList.SelectedItem is not EditorDocument doc) return;
         ClearMatch();
         displayed = doc;
-        SetGutterScroll(null);
-        EditorSlot.Children.Clear();
-        EditorSlot.Children.Add(doc.Editor);
+        ShowEditor(doc);
         SetPanel(StartSurface, doc.ShowStartSurface);
-        UpdateTitle(); Analyze(); RevealDocument();
+        RevealDocument();
         FocusEditor();
         PreviewMatch();
+    }
+
+    private void ShowEditor(EditorDocument doc)
+    {
+        SetGutterScroll(null);
+        EditorSlot.Children.Clear();
+        EditorSlot.Children.Add(doc.Editor.View);
+        ShowRichCommands(doc.Rich);
+        UpdateTitle(); Analyze();
     }
 
     private void FocusEditor() => displayed?.Editor.Focus(FocusState.Programmatic);
@@ -497,9 +558,16 @@ public sealed partial class MainWindow : Window
         if (displayed is not { } doc) return;
         var text = doc.Editor.Text;
         var result = DocumentText.Analyze(text);
+        int characters = text.Length;
+        if (doc.Rich is { } rich)
+        {
+            string visible = rich.VisibleText;
+            characters = visible.Length;
+            result = (DocumentText.Analyze(visible).Words, result.Lines, []);
+        }
         lines = result.Lines;
         indexedLength = text.Length;
-        StatsLabel.Text = $"{lines.Count:N0} {(lines.Count == 1 ? "line" : "lines")} · {result.Words:N0} {(result.Words == 1 ? "word" : "words")} · {text.Length:N0} {(text.Length == 1 ? "character" : "characters")}";
+        StatsLabel.Text = $"{lines.Count:N0} {(lines.Count == 1 ? "line" : "lines")} · {result.Words:N0} {(result.Words == 1 ? "word" : "words")} · {characters:N0} {(characters == 1 ? "character" : "characters")}";
         UpdateGutter();
         QueuePreview();
         OutlineList.Items.Clear();
@@ -566,7 +634,8 @@ public sealed partial class MainWindow : Window
     private async Task ShowStatistics()
     {
         var doc = ActiveDocument;
-        string text = doc.Editor.Text, selected = doc.Editor.SelectedText;
+        string text = doc.Rich?.VisibleText ?? doc.Editor.Text, selected = doc.Editor.SelectedText;
+        if (doc.Rich != null) selected = RichSurface.Visible(selected);
         var grid = new Grid { ColumnSpacing = 28, RowSpacing = 5, MinWidth = 300 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -583,7 +652,7 @@ public sealed partial class MainWindow : Window
         var part = selected.Length > 0 ? TextTools.Count(selected) : null;
         string content = DocumentText.EditorText(text).Replace("\r", doc.EndOfLine);
         long bytes;
-        try { bytes = doc.Encoding.GetByteCount(content) + doc.Encoding.GetPreamble().Length; }
+        try { bytes = doc.Rich is { } rich ? rich.Save().Length : doc.Encoding.GetByteCount(content) + doc.Encoding.GetPreamble().Length; }
         catch (System.Text.EncoderFallbackException) { bytes = -1; }
         var rows = new (string Label, string Document, string? Selection)[]
         {
@@ -595,7 +664,7 @@ public sealed partial class MainWindow : Window
             ("Sentences", all.Sentences.ToString("N0"), part?.Sentences.ToString("N0")),
             ("Reading time", ReadingTime(all.Words), part == null ? null : ReadingTime(part.Words)),
             ("Size on disk", bytes < 0 ? "—" : $"{bytes:N0} bytes", null),
-            ("Encoding", DocumentText.Label(doc.Encoding), null)
+            doc.Rich != null ? ("Format", "Rich text", null) : ("Encoding", DocumentText.Label(doc.Encoding), null)
         };
         for (int i = 0; i <= rows.Length; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Cell(0, 1, "Document", true);
@@ -611,21 +680,35 @@ public sealed partial class MainWindow : Window
     }
 
     private void Cycle(int delta) => DocumentsList.SelectedIndex = (DocumentsList.SelectedIndex + documents.Count + delta) % documents.Count;
-    private void Zoom(int delta) { fontSize = Math.Clamp(fontSize + delta, EditorOptions.MinSize, EditorOptions.MaxSize); ApplyEditorOptions(); SavePreferences(); }
+    private void Zoom(int delta)
+    {
+        // Rich text carries its own sizes, so only the view of it grows.
+        if (displayed?.Rich is { } rich)
+        {
+            rich.Zoom = delta == 0 ? 1 : Math.Round(rich.Zoom + delta * 0.1, 1);
+            Note($"Zoom {rich.Zoom:P0}");
+            return;
+        }
+        if (delta == 0) fontSize = 17;
+        fontSize = Math.Clamp(fontSize + delta, EditorOptions.MinSize, EditorOptions.MaxSize);
+        ApplyEditorOptions(); SavePreferences();
+    }
     private void ApplyEditorOptions()
     {
         foreach (var document in documents) ApplyEditorOptions(document.Editor);
         UpdateGutter();
     }
-    private void ApplyEditorOptions(TextBox editor)
+    private void ApplyEditorOptions(TextSurface surface)
     {
+        if (matchEditor == surface) ApplyMatchBrush(surface); else ApplySelectionBrush(surface);
+        if (surface is RichSurface rich) { rich.Box.IsSpellCheckEnabled = spellCheck; return; }
+        var editor = ((PlainSurface)surface).Box;
         editor.FontSize = fontSize;
         editor.FontFamily = EditorOptions.Typeface(fontName);
         editor.IsSpellCheckEnabled = spellCheck;
         editor.TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap;
         // Keep the text clear of the scroll bars, which draw over the edge of the text area.
         editor.Padding = new Thickness(0, 3, 18, wrap ? 0 : 16);
-        if (matchEditor == editor) ApplyMatchBrush(editor); else ApplySelectionBrush(editor);
         ScrollViewer.SetHorizontalScrollBarVisibility(editor, wrap ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto);
     }
 

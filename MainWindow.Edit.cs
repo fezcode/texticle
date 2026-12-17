@@ -13,7 +13,7 @@ public sealed partial class MainWindow
 
     private int indentWidth;
     private bool autoIndent = true;
-    private TextBox Editor => ActiveDocument.Editor;
+    private TextSurface Editor => ActiveDocument.Editor;
     private int TabWidth => indentWidth == 0 ? 4 : indentWidth;
     private string IndentUnit => indentWidth == 0 ? "\t" : new string(' ', indentWidth);
 
@@ -24,8 +24,7 @@ public sealed partial class MainWindow
         var editor = Editor;
         if (length != replacement.Length || !editor.Text.AsSpan(start, length).SequenceEqual(replacement))
         {
-            editor.Select(start, length);
-            editor.SelectedText = replacement;
+            editor.Replace(start, length, replacement);
         }
         editor.Select(selectStart, selectLength);
         RevealRange(editor, selectStart, selectLength);
@@ -84,6 +83,12 @@ public sealed partial class MainWindow
             if (length == 0) { Note("Select some text first"); return; }
         }
         string after = change(text.Substring(start, length));
+        if (editor is RichSurface rich && after.Length == length)
+        {
+            rich.Recase(start, after);
+            rich.Select(start, length);
+            return;
+        }
         if (whole) Apply(start, length, after, Math.Min(caret, after.Length), 0);
         else Apply(start, length, after, start, after.Length);
     }
@@ -96,8 +101,10 @@ public sealed partial class MainWindow
         Apply(start, editor.SelectionLength, value, start + value.Length, 0);
     }
 
-    private static void RevealRange(TextBox editor, int start, int length)
+    private static void RevealRange(TextSurface surface, int start, int length)
     {
+        if (surface is RichSurface rich) { rich.Reveal(); return; }
+        var editor = ((PlainSurface)surface).Box;
         editor.UpdateLayout();
         if (VisualTreeHelper.GetChildrenCount(editor) == 0 ||
             VisualTreeHelper.GetChild(editor, 0) is not FrameworkElement template ||
@@ -130,17 +137,15 @@ public sealed partial class MainWindow
         return light > 0.46 ? Shade(accent, 0, 0.46 / light) : light < 0.3 ? Shade(accent, 255, 0.7 / (1 - light)) : accent;
     }
 
-    private void ApplySelectionBrush(TextBox editor)
+    private void ApplySelectionBrush(TextSurface editor)
     {
         if (new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast)
         {
-            editor.ClearValue(TextBox.SelectionHighlightColorProperty);
-            editor.ClearValue(TextBox.SelectionHighlightColorWhenNotFocusedProperty);
+            editor.SetHighlight(null, null);
             return;
         }
         var color = SelectionColor();
-        editor.SelectionHighlightColor = new SolidColorBrush(color);
-        editor.SelectionHighlightColorWhenNotFocused = new SolidColorBrush(Color.FromArgb(170, color.R, color.G, color.B));
+        editor.SetHighlight(new SolidColorBrush(color), new SolidColorBrush(Color.FromArgb(170, color.R, color.G, color.B)));
     }
 
     // ---- Keys ----
@@ -149,6 +154,7 @@ public sealed partial class MainWindow
     {
         var editor = Editor;
         if (displayed is { ShowStartSurface: true }) BeginWriting();
+        if (editor is RichSurface rich) { if (!outdent) rich.Type("\t"); return; }
         string text = editor.Text;
         int start = editor.SelectionStart, length = editor.SelectionLength;
         if (outdent) { OutdentLines(); return; }
@@ -300,6 +306,13 @@ public sealed partial class MainWindow
         string text = editor.Text;
         int start = editor.SelectionStart, length = editor.SelectionLength;
         string selected = text.Substring(start, length);
+        if (editor is RichSurface rich)
+        {
+            // Two insertions leave the formatting between them alone.
+            rich.Group(() => { rich.Replace(start + length, 0, close); rich.Replace(start, 0, open); });
+            rich.Select(start + open.Length, length);
+            return;
+        }
         if (length >= open.Length + close.Length && length > 0 && selected.StartsWith(open, StringComparison.Ordinal) && selected.EndsWith(close, StringComparison.Ordinal))
         {
             string inner = selected[open.Length..^close.Length];

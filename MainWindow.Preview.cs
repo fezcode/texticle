@@ -20,7 +20,7 @@ public sealed partial class MainWindow
     private ToggleMenuFlyoutItem previewItem = null!;
     private readonly DispatcherTimer previewTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
-    private static bool IsMarkdown(EditorDocument doc) =>
+    private static bool IsMarkdown(EditorDocument doc) => doc.Rich == null &&
         Path.GetExtension(doc.FilePath ?? "").ToLowerInvariant() is ".md" or ".markdown" or ".mdown" or ".mkd";
 
     private Brush ThemeBrush(string key)

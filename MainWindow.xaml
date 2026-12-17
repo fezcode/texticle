@@ -229,7 +229,7 @@
 
         <!-- Documents -->
         <Grid Grid.Row="1" Grid.Column="1" Background="{ThemeResource PagePaper}">
-            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
             <Grid x:Name="PageHeading" Height="34" Padding="3,0,4,0" ColumnSpacing="3" Background="{ThemeResource ToolbarPaper}" BorderBrush="{ThemeResource Rule}" BorderThickness="0,0,0,1">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <Button Click="SidebarClick" Style="{StaticResource QuietButton}" AutomationProperties.Name="Toggle sidebar" ToolTipService.ToolTip="Toggle sidebar (Ctrl+B)"><FontIcon Glyph="&#xE700;" FontSize="14"/></Button>
@@ -270,7 +270,14 @@
                 </StackPanel>
             </Border>
 
-            <Grid Grid.Row="2" x:Name="Page" Padding="14,8,0,2">
+            <!-- Formatting, for rich text documents only -->
+            <Border x:Name="FormatBar" Visibility="Collapsed" Grid.Row="2" Height="36" Background="{ThemeResource ToolbarPaper}" BorderBrush="{ThemeResource Rule}" BorderThickness="0,0,0,1">
+                <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="FormatItems" Orientation="Horizontal" Spacing="2" Padding="8,0" VerticalAlignment="Center"/>
+                </ScrollViewer>
+            </Border>
+
+            <Grid Grid.Row="3" x:Name="Page" Padding="14,8,0,2">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="PreviewColumn" Width="0"/></Grid.ColumnDefinitions>
                 <!-- Rendered Markdown. Native text only: nothing in a document is executed, fetched or opened without asking. -->
                 <Border x:Name="PreviewPane" Grid.Column="1" Visibility="Collapsed" Margin="0,-8,0,-2" BorderBrush="{ThemeResource Rule}" BorderThickness="1,0,0,0">

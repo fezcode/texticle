@@ -3,7 +3,8 @@ using System.Text;
 
 namespace Texticle;
 
-internal sealed record DiskText(string Content, Encoding Encoding, string Fingerprint);
+/// <summary>A file as read. Rtf holds the bytes of a rich text file, which has no plain content.</summary>
+internal sealed record DiskText(string Content, Encoding Encoding, string Fingerprint, byte[]? Rtf = null);
 internal sealed record Heading(int Offset, int Depth, string Title);
 
 internal static class DocumentText
@@ -40,6 +41,7 @@ internal static class DocumentText
     internal static async Task<DiskText> ReadAsync(string path)
     {
         byte[] bytes = await File.ReadAllBytesAsync(path);
+        if (await Task.Run(() => RtfFile.Accepts(path, bytes))) return new("", Ansi, Convert.ToHexString(SHA256.HashData(bytes)), bytes);
         var encoding = MarkedEncodings.FirstOrDefault(e => bytes.AsSpan().StartsWith(e.GetPreamble())) ?? Utf8;
         var skip = encoding.GetPreamble().Length;
         string text;
@@ -65,16 +67,17 @@ internal static class DocumentText
         catch (FileNotFoundException) { return null; }
     }
 
-    internal static async Task<string> WriteAsync(string path, string content, Encoding encoding, string? expectedHash)
+    internal static Task<string> WriteAsync(string path, string content, Encoding encoding, string? expectedHash) =>
+        WriteAsync(path, [..encoding.GetPreamble(), ..encoding.GetBytes(content)], expectedHash);
+
+    internal static async Task<string> WriteAsync(string path, byte[] content, string? expectedHash)
     {
         var temporary = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, $".texticle-{Guid.NewGuid():N}.tmp");
         try
         {
             await using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, true))
             {
-                await using var writer = new StreamWriter(file, encoding, 65536, leaveOpen: true);
-                await writer.WriteAsync(content);
-                await writer.FlushAsync();
+                await file.WriteAsync(content);
                 file.Flush(true);
             }
             string hash = (await FingerprintAsync(temporary))!;

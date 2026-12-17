@@ -2,7 +2,7 @@
 
 <h1 align="center">Texticle</h1>
 
-<p align="center">A native Windows text editor for notes, Markdown, and folders full of plain text.</p>
+<p align="center">A native Windows text editor for notes, Markdown, rich text, and folders full of plain text.</p>
 
 <p align="center">
   <a href="https://github.com/fezcode/texticle/releases/latest"><strong>Download for Windows x64</strong></a>
@@ -23,6 +23,18 @@ Each document opens in a tab. Markdown headings appear in the outline as you wri
 A Markdown file opens with a rendered preview beside it that follows your edits. Press **Ctrl+Shift+V** or use the preview button in the tab bar to hide or show it.
 
 The preview is built to be safe with files you did not write. It draws headings, lists, tables, quotes, and code with native text controls: there is no browser engine, so HTML and scripts in a document appear as plain characters and never run. Images are not loaded from the network or from disk; the preview shows their description instead. Only `http`, `https`, and `mailto` links can be selected, and Texticle shows the full address and asks before opening one. Other link types, such as `file:` and app protocols, stay plain text.
+
+## Rich text
+
+An `.rtf` file opens with its formatting, ready to edit. The bar above the page sets the font, size, bold, italic, underline, strikethrough, text color, alignment, and lists. Start one from **File → New rich text document**, or use **Save as** to turn plain text into RTF and back. **Ctrl+Shift+V** pastes without formatting.
+
+**Ctrl+click** a link to open it; Texticle shows the address and asks first.
+
+On a dark page, text and highlight colors are adjusted so you can read them. The file keeps its own colors, and so does anything you copy.
+
+Find, replace, change case, and insert work in rich text and leave the formatting around a change alone. Line tools, Markdown commands, Convert, and line numbers are for plain text and are turned off. **Ctrl++** and **Ctrl+−** zoom the view without changing the document. Switching between light and dark clears the undo history of rich text documents.
+
+Texticle keeps text, formatting, links, pictures, simple tables, page size, and margins. It cannot keep headers, footers, footnotes, comments, or named styles. If a file has any of these, Texticle lists them before it first overwrites the file and offers to save a copy. Automatic saving starts after you have saved an RTF file once yourself. A damaged RTF file opens as source.
 
 ## Find your place
 
@@ -74,7 +86,9 @@ If another program changes a file you have not edited, Texticle reloads it when 
 | Toggle comment | Ctrl+/ |
 | Select line / select word | Ctrl+L / Alt+W |
 | Uppercase / lowercase | Ctrl+Shift+U / Ctrl+U |
-| Bold / italic / inline code / link | Ctrl+Shift+B / Ctrl+I / Ctrl+` / Ctrl+K |
+| Rich text: bold / italic / underline | Ctrl+B / Ctrl+I / Ctrl+U |
+| Rich text: paste without formatting | Ctrl+Shift+V |
+| Markdown: bold / italic / inline code / link | Ctrl+Shift+B / Ctrl+I / Ctrl+` / Ctrl+K |
 | Heading 1, 2, 3 | Ctrl+1 / Ctrl+2 / Ctrl+3 |
 | Insert date and time | F5 |
 | Word wrap | Alt+Z |
@@ -91,7 +105,7 @@ When [Hisashi](https://github.com/fezcode/Hisashi) is running, Texticle publishe
 
 Download `Texticle-Setup-<version>.exe` from the [latest release](https://github.com/fezcode/Texticle/releases/latest) and run it on Windows x64. The installer includes the .NET and Windows App SDK runtimes.
 
-To open plain text files in Texticle by default, go to **Settings → Editor → Choose default app**. In Windows Settings, select **.txt** and choose **Texticle**. To open just one file, right-click it in Explorer and choose **Open with → Texticle**.
+To open plain text files in Texticle by default, go to **Settings → Editor → Choose default app**. In Windows Settings, select **.txt** or **.rtf** and choose **Texticle**. To open just one file, right-click it in Explorer and choose **Open with → Texticle**.
 
 ## Build
 

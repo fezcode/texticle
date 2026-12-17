@@ -7,7 +7,7 @@
 
 [app]
 name    = "Texticle"
-version = "0.1.5"
+version = "0.1.6"
 id      = "com.fezcode.texticle"
 icon    = "Assets/Texticle.ico"
 
@@ -78,6 +78,13 @@ dst = "${INSTALLDIR}"
 extension = ".txt"
 progid = "Texticle.TextDocument"
 description = "Texticle text document"
+icon = '"${INSTALLDIR}\Assets\TextDocument.ico",0'
+command = '"${INSTALLDIR}\Texticle.exe" "%1"'
+
+[[associations]]
+extension = ".rtf"
+progid = "Texticle.RichTextDocument"
+description = "Texticle rich text document"
 icon = '"${INSTALLDIR}\Assets\TextDocument.ico",0'
 command = '"${INSTALLDIR}\Texticle.exe" "%1"'
 

@@ -105,15 +105,9 @@ public sealed partial class MainWindow
 
     private void LoadInto(EditorDocument doc, DiskText disk)
     {
-        var editor = doc.Editor;
-        int caret = editor.SelectionStart;
-        doc.Original = disk.Content; doc.EndOfLine = DocumentText.LineEnding(disk.Content);
-        doc.Encoding = disk.Encoding; doc.Hash = disk.Fingerprint;
-        doc.FormatChanged = false;
-        editor.Text = DocumentText.EditorText(disk.Content);
-        doc.Baseline = editor.Text;
-        editor.ClearUndoRedoHistory();
-        editor.Select(Math.Min(caret, editor.Text.Length), 0);
+        int caret = doc.Editor.SelectionStart;
+        Fill(doc, disk);
+        if (doc.Editor is PlainSurface) doc.Editor.Select(Math.Min(caret, doc.Editor.Text.Length), 0);
         doc.Notify();
         if (displayed == doc) { UpdateTitle(); Analyze(); }
     }
@@ -168,6 +162,8 @@ public sealed partial class MainWindow
             foreach (var doc in documents.ToArray())
             {
                 if (doc.FilePath is not { } path || !doc.IsDirty) continue;
+                // Writing an RTF file changes more than the edit, so the first save is the person's to make.
+                if (doc.Rich != null && !doc.SavedByHand) continue;
                 // A file that changed underneath us needs the person's decision, so leave it for a manual save.
                 if (await DiskFingerprint(path) != doc.Hash) continue;
                 if (await Save(doc)) saved++;

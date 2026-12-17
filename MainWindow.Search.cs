@@ -11,7 +11,7 @@ namespace Texticle;
 public sealed partial class MainWindow
 {
     private bool searchOpen;
-    private TextBox? matchEditor;
+    private TextSurface? matchEditor;
     private int matchStart, matchLength;
     private readonly List<(int Start, int Length)> hits = [];
     private string? searchError;
@@ -78,7 +78,7 @@ public sealed partial class MainWindow
         catch (ArgumentException) { searchError = "Invalid pattern"; return null; }
     }
 
-    private static string SearchText(TextBox editor) => editor.Text.Replace('\r', '\n');
+    private static string SearchText(TextSurface editor) => editor.Text.Replace('\r', '\n');
 
     private void FindHits()
     {
@@ -138,18 +138,19 @@ public sealed partial class MainWindow
         return true;
     }
 
-    private void ApplyMatchBrush(TextBox editor)
+    private void ApplyMatchBrush(TextSurface editor)
     {
         string theme = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast ? "HighContrast" :
             Root.ActualTheme == ElementTheme.Light ? "Light" : "Default";
         var palette = (ResourceDictionary)Root.Resources.ThemeDictionaries[theme];
         var brush = (SolidColorBrush)palette["FindHighlight"];
-        editor.SelectionHighlightColor = brush;
-        editor.SelectionHighlightColorWhenNotFocused = brush;
+        editor.SetHighlight(brush, brush);
     }
 
-    private static void RevealMatch(TextBox editor, int start, int length)
+    private static void RevealMatch(TextSurface surface, int start, int length)
     {
+        if (surface is RichSurface rich) { rich.Reveal(); return; }
+        var editor = ((PlainSurface)surface).Box;
         editor.UpdateLayout();
         if (VisualTreeHelper.GetChildrenCount(editor) == 0 ||
             VisualTreeHelper.GetChild(editor, 0) is not FrameworkElement template ||
@@ -184,7 +185,8 @@ public sealed partial class MainWindow
         var match = pattern.Match(SearchText(editor), start);
         if (!match.Success || match.Index != start || match.Length != length) { FindMatch(false, true); return; }
         string replacement = ReplacementFor(match);
-        editor.SelectedText = replacement;
+        if (editor is RichSurface && !RichSurface.CanReplace(match.Value)) { Note("A match across lines or cells can’t be replaced here"); return; }
+        editor.Replace(start, length, replacement);
         editor.Select(start + replacement.Length, 0);
         if (!FindMatch(false)) UpdateMatches();
     }
@@ -196,6 +198,7 @@ public sealed partial class MainWindow
         string original = SearchText(editor);
         int count = 0;
         string changed;
+        if (editor is RichSurface rich) { ReplaceAllRich(rich, pattern, original); return; }
         try
         {
             changed = pattern.Replace(original, match =>
@@ -210,10 +213,35 @@ public sealed partial class MainWindow
         if (count == 0 || changed == editor.Text) { UpdateMatches(); return; }
         int caret = editor.SelectionStart;
         ClearMatch();
-        editor.SelectAll(); editor.SelectedText = changed;
+        editor.Replace(0, editor.Text.Length, changed);
         SelectText(Math.Min(caret, changed.Length), 0);
         UpdateMatches();
         Note($"Replaced {count:N0} {(count == 1 ? "match" : "matches")}");
+    }
+
+    /// <summary>Replaces each match on its own, last to first, so the formatting around them stays.</summary>
+    private void ReplaceAllRich(RichSurface rich, Regex pattern, string original)
+    {
+        List<(int Start, int Length, string Text)> changes = [];
+        int skipped = 0;
+        try
+        {
+            for (var match = pattern.Match(original); match.Success; match = match.NextMatch())
+            {
+                if (match.Length == 0) continue;
+                if (RichSurface.CanReplace(match.Value)) changes.Add((match.Index, match.Length, ReplacementFor(match)));
+                else skipped++;
+            }
+        }
+        catch (RegexMatchTimeoutException) { SearchMessage.Text = "Pattern is too slow"; return; }
+        int caret = rich.SelectionStart;
+        ClearMatch();
+        if (changes.Count > 0)
+            rich.Group(() => { for (int i = changes.Count - 1; i >= 0; i--) rich.Replace(changes[i].Start, changes[i].Length, changes[i].Text); });
+        SelectText(Math.Min(caret, rich.Text.Length), 0);
+        UpdateMatches();
+        if (changes.Count + skipped > 0)
+            Note($"Replaced {changes.Count:N0} {(changes.Count == 1 ? "match" : "matches")}{(skipped > 0 ? $"; left {skipped:N0} that cross lines or cells" : "")}");
     }
 
     private void PreviousClick(object sender, RoutedEventArgs e) => FindMatch(true);

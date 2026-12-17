@@ -36,13 +36,15 @@ public sealed partial class MainWindow
         {
             var picker = new FileSavePicker { SuggestedFileName = doc.Name };
             string extension = Path.GetExtension(doc.Name);
-            if (extension.Length > 1 && !new[]{ ".md", ".txt" }.Contains(extension, StringComparer.OrdinalIgnoreCase))
+            if (doc.Rich != null) picker.FileTypeChoices.Add("Rich text document", new List<string> { ".rtf" });
+            else if (extension.Length > 1 && !new[]{ ".md", ".txt" }.Contains(extension, StringComparer.OrdinalIgnoreCase))
                 picker.FileTypeChoices.Add("Current format", new List<string> { extension });
             if (extension.Equals(".md", StringComparison.OrdinalIgnoreCase))
                 picker.FileTypeChoices.Add("Markdown", new List<string> { ".md" });
             picker.FileTypeChoices.Add("Text document", new List<string> { ".txt" });
             if (!extension.Equals(".md", StringComparison.OrdinalIgnoreCase))
                 picker.FileTypeChoices.Add("Markdown", new List<string> { ".md" });
+            if (doc.Rich == null && !RtfFile.HasExtension(extension)) picker.FileTypeChoices.Add("Rich text document", new List<string> { ".rtf" });
             OwnPicker(picker);
             var target = await picker.PickSaveFileAsync();
             if (target == null) return false;
@@ -50,22 +52,73 @@ public sealed partial class MainWindow
         }
         if (documents.Any(d => d != doc && string.Equals(d.FilePath, path, StringComparison.OrdinalIgnoreCase)))
             throw new IOException("This file is already open in another document. Choose another name.");
+        bool samePath = SamePath(path, doc.FilePath);
         var expectedHash = await DocumentText.FingerprintAsync(path);
-        if (string.Equals(path, doc.FilePath, StringComparison.OrdinalIgnoreCase) && expectedHash != doc.Hash)
+        if (samePath && expectedHash != doc.Hash)
         {
             var result = await Dialog("File changed on disk", $"{doc.Name} was changed or removed outside Texticle. You can save a separate copy or replace the version on disk.",
                 "Save a copy", "Overwrite").ShowAsync();
             if (result == ContentDialogResult.Primary) return await Save(doc, true);
             if (result != ContentDialogResult.Secondary) return false;
         }
+        if (doc.Rich is { } rich) return await SaveRich(doc, rich, path, samePath, expectedHash);
         string snapshot = doc.Editor.Text;
+        if (!samePath && RtfFile.HasExtension(path) && !snapshot.StartsWith("{\\rtf", StringComparison.Ordinal))
+        {
+            byte[] rtf = NewRtf(snapshot);
+            string hash = await DocumentText.WriteAsync(path, rtf, expectedHash);
+            doc.FilePath = path;
+            Fill(doc, new DiskText("", DocumentText.Ansi, hash, rtf));
+            doc.SavedByHand = true;
+            FinishSave(doc, path);
+            FocusEditor();
+            return true;
+        }
         string content = snapshot == doc.Baseline && !doc.FormatChanged ? doc.Original : DocumentText.EditorText(snapshot).Replace("\r", doc.EndOfLine);
         string fingerprint = await DocumentText.WriteAsync(path, content, doc.Encoding, expectedHash);
         doc.FilePath = path; doc.Hash = fingerprint; doc.Original = content; doc.Baseline = snapshot;
         doc.FormatChanged = false;
+        FinishSave(doc, path);
+        return true;
+    }
+
+    private void FinishSave(EditorDocument doc, string path)
+    {
         doc.Notify(); UpdateTitle();
         AddRecent(path);
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(doc.Editor, doc.Name + " editor");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(doc.Editor.Input, doc.Name + " editor");
+    }
+
+    private async Task<bool> SaveRich(EditorDocument doc, RichSurface rich, string path, bool samePath, string? expectedHash)
+    {
+        if (!RtfFile.HasExtension(path))
+        {
+            var dialog = Dialog("Save without formatting?", $"{Path.GetFileName(path)} will hold the text only. Fonts, colors, links, and pictures are left out.", "Save as text");
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return false;
+            string content = rich.PlainText.Replace("\r", "\r\n");
+            string hash = await DocumentText.WriteAsync(path, content, DocumentText.Utf8, expectedHash);
+            doc.FilePath = path;
+            Fill(doc, new DiskText(content, DocumentText.Utf8, hash));
+            FinishSave(doc, path);
+            FocusEditor();
+            return true;
+        }
+        if (samePath && rich.IsDirty && doc.Losses.Count > 0)
+        {
+            string list = string.Join("\n", doc.Losses.Select(l => "•  " + l));
+            var result = await Dialog("Some content may be lost", $"{doc.Name} contains things Texticle can’t edit. Saving here removes them from the file:\n\n{list}",
+                "Save a copy", "Overwrite").ShowAsync();
+            if (result == ContentDialogResult.Primary) return await Save(doc, true);
+            if (result != ContentDialogResult.Secondary) return false;
+        }
+        bool changed = rich.IsDirty;
+        int version = rich.Version;
+        doc.Hash = await DocumentText.WriteAsync(path, rich.Save(), expectedHash);
+        doc.FilePath = path;
+        rich.MarkSaved(version);
+        if (changed) doc.Losses = [];
+        doc.SavedByHand = true;
+        FinishSave(doc, path);
         return true;
     }
 

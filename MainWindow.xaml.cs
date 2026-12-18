@@ -37,6 +37,7 @@ public sealed partial class MainWindow : Window
         LoadPreferences();
         ConfigureAtmosphere();
         BuildToolbar();
+        ConfigureSound();
         ConfigureHoswl();
         previewTimer.Tick += (_, _) => RenderPreview();
         noteTimer.Tick += (_, _) => { noteTimer.Stop(); NoteLabel.Text = ""; };
@@ -317,6 +318,7 @@ public sealed partial class MainWindow : Window
         notepadItem = Check("Notepad paper", () => SetNotepad(notepadItem.IsChecked));
         rainItem = Check("Rain", () => SetSky(rainItem.IsChecked ? Sky.Rain : Sky.Clear));
         snowItem = Check("Snow", () => SetSky(snowItem.IsChecked ? Sky.Snow : Sky.Clear));
+        soundItem = Check("Ambient sound", () => _ = ToggleSound());
         topItem = Check("Always on top", () => { Frame.IsAlwaysOnTop = topItem.IsChecked; PublishMenus(); });
         Rule(view);
         Command(view, "Increase text size", Sync(() => Zoom(1)), VirtualKey.Add, shortcut: "Ctrl++");

@@ -138,6 +138,13 @@
                     <Setter Property="Foreground" Value="{ThemeResource MutedInk}"/>
                     <Setter Property="VerticalAlignment" Value="Center"/>
                 </Style>
+                <Style x:Key="SoundIcon" TargetType="Path">
+                    <Setter Property="Stroke" Value="{ThemeResource MutedInk}"/>
+                    <Setter Property="StrokeThickness" Value="2"/>
+                    <Setter Property="StrokeLineJoin" Value="Round"/>
+                    <Setter Property="StrokeStartLineCap" Value="Round"/>
+                    <Setter Property="StrokeEndLineCap" Value="Round"/>
+                </Style>
                 <Style x:Key="GroupLabel" TargetType="TextBlock">
                     <Setter Property="FontSize" Value="12"/>
                     <Setter Property="FontWeight" Value="SemiBold"/>
@@ -158,7 +165,9 @@
         <!-- Title bar: brand, menus, drag area, caption buttons -->
         <Grid x:Name="Chrome" Grid.ColumnSpan="2" BorderBrush="{ThemeResource Rule}" BorderThickness="0,0,0,1">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center" Margin="12,0,4,0">
+            <!-- Centred on the whole window, not on the gap between the menus and the tools; drawn first so the buttons stay on top. -->
+            <TextBlock x:Name="ChromeTitle" Grid.ColumnSpan="4" IsHitTestVisible="False" Foreground="{ThemeResource MutedInk}" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Center" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <StackPanel x:Name="Brand" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center" Margin="12,0,4,0">
                 <Viewbox Width="18" Height="18" VerticalAlignment="Center">
                     <Canvas Width="26" Height="26">
                         <Path Fill="{ThemeResource AccentInk}" Data="M 2,7 Q 2,4 5,4 L 22,4 L 18,10 L 12,10 L 7,22 L 2,22 L 7,10 L 2,10 Z"/>
@@ -168,10 +177,8 @@
                 <TextBlock Text="Texticle" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" CharacterSpacing="-20"/>
             </StackPanel>
             <MenuBar x:Name="Menus" Grid.Column="1" VerticalAlignment="Center" Background="Transparent"/>
-            <Grid Grid.Column="2" x:Name="DragSurface" Background="Transparent">
-                <TextBlock x:Name="ChromeTitle" Foreground="{ThemeResource MutedInk}" FontSize="12" Margin="8,0" VerticalAlignment="Center" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-            </Grid>
-            <StackPanel Grid.Column="3" Orientation="Horizontal">
+            <Grid Grid.Column="2" x:Name="DragSurface" Background="Transparent"/>
+            <StackPanel Grid.Column="3" x:Name="CaptionArea" Orientation="Horizontal">
                 <StackPanel x:Name="TitleTools" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <Button Style="{StaticResource CaptionButton}" Click="MinimizeClick" AutomationProperties.Name="Minimize" ToolTipService.ToolTip="Minimize"><FontIcon Glyph="&#xE921;" FontSize="10"/></Button>
                 <Button Style="{StaticResource CaptionButton}" Click="MaximizeClick" AutomationProperties.Name="Maximize" ToolTipService.ToolTip="Maximize" x:Name="MaximizeButton"><FontIcon Glyph="&#xE922;" FontSize="10" x:Name="MaximizeGlyph"/></Button>
@@ -182,7 +189,7 @@
         <!-- Sidebar -->
         <Grid x:Name="Sidebar" Grid.Row="1" Width="220" Canvas.ZIndex="1">
             <Grid Padding="8,6,8,8" Background="{ThemeResource SideGlass}" BorderBrush="{ThemeResource Rule}" BorderThickness="0,0,1,0">
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition x:Name="TreeRow" Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition x:Name="TreeRow" Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <Grid Margin="6,0,0,4" Height="28"><TextBlock Text="Explorer" Style="{StaticResource GroupLabel}"/>
                     <Button Click="SidebarClick" HorizontalAlignment="Right" Style="{StaticResource QuietButton}" Height="24" MinWidth="24" AutomationProperties.Name="Hide sidebar" ToolTipService.ToolTip="Hide sidebar (Ctrl+B)"><FontIcon Glyph="&#xE89F;" FontSize="12"/></Button>
                 </Grid>
@@ -220,6 +227,49 @@
                 <Button Grid.Row="4" Style="{StaticResource QuietButton}" Click="QuickOpenClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="{ThemeResource KeyFill}" Padding="8,0">
                     <Grid><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE721;" FontSize="12"/><TextBlock Text="Quick open" FontSize="13" VerticalAlignment="Center"/></StackPanel><TextBlock Text="Ctrl P" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="{ThemeResource MutedInk}"/></Grid>
                 </Button>
+                <StackPanel Grid.Row="5" x:Name="SoundDock" Margin="0,6,0,0" Spacing="6">
+                    <Border x:Name="Mixer" Visibility="Collapsed" Background="{ThemeResource KeyFill}" BorderBrush="{ThemeResource Rule}" BorderThickness="1" CornerRadius="6" Padding="10,4,10,6">
+                        <StackPanel>
+                            <TextBlock Text="Sound mix" Margin="0,2,0,2" Style="{StaticResource GroupLabel}"/>
+                            <Grid ColumnSpacing="8" Height="30"><Grid.ColumnDefinitions><ColumnDefinition Width="15"/><ColumnDefinition Width="40"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Style="{StaticResource SoundIcon}" Data="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242 M16 14v6 M8 14v6 M12 16v6"/></Canvas></Viewbox>
+                                <TextBlock Grid.Column="1" Text="Rain" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource MutedInk}"/>
+                                <Slider Grid.Column="2" x:Name="RainSlider" Minimum="0" Maximum="100" StepFrequency="1" SmallChange="5" LargeChange="20" VerticalAlignment="Center" ValueChanged="MixChanged" AutomationProperties.Name="Rain level"/>
+                            </Grid>
+                            <Grid ColumnSpacing="8" Height="30"><Grid.ColumnDefinitions><ColumnDefinition Width="15"/><ColumnDefinition Width="40"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Style="{StaticResource SoundIcon}" Data="M2 12h20 M12 2v20 M20 16l-4-4 4-4 M4 8l4 4-4 4 M16 4l-4 4-4-4 M8 20l4-4 4 4"/></Canvas></Viewbox>
+                                <TextBlock Grid.Column="1" Text="Snow" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource MutedInk}"/>
+                                <Slider Grid.Column="2" x:Name="SnowSlider" Minimum="0" Maximum="100" StepFrequency="1" SmallChange="5" LargeChange="20" VerticalAlignment="Center" ValueChanged="MixChanged" AutomationProperties.Name="Snow level"/>
+                            </Grid>
+                            <Grid ColumnSpacing="8" Height="30"><Grid.ColumnDefinitions><ColumnDefinition Width="15"/><ColumnDefinition Width="40"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Style="{StaticResource SoundIcon}" Data="M12.8 19.6A2 2 0 1 0 14 16H2 M17.5 8a2.5 2.5 0 1 1 2 4H2 M9.8 4.4A2 2 0 1 1 11 8H2"/></Canvas></Viewbox>
+                                <TextBlock Grid.Column="1" Text="Wind" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource MutedInk}"/>
+                                <Slider Grid.Column="2" x:Name="WindSlider" Minimum="0" Maximum="100" StepFrequency="1" SmallChange="5" LargeChange="20" VerticalAlignment="Center" ValueChanged="MixChanged" AutomationProperties.Name="Wind level"/>
+                            </Grid>
+                            <Grid ColumnSpacing="8" Height="30"><Grid.ColumnDefinitions><ColumnDefinition Width="15"/><ColumnDefinition Width="40"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Style="{StaticResource SoundIcon}" Data="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2 M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2 M10 6h4 M10 10h4 M10 14h4 M10 18h4"/></Canvas></Viewbox>
+                                <TextBlock Grid.Column="1" Text="City" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource MutedInk}"/>
+                                <Slider Grid.Column="2" x:Name="CitySlider" Minimum="0" Maximum="100" StepFrequency="1" SmallChange="5" LargeChange="20" VerticalAlignment="Center" ValueChanged="MixChanged" AutomationProperties.Name="City level"/>
+                            </Grid>
+                            <Border Height="1" Background="{ThemeResource Rule}" Margin="0,3,0,1"/>
+                            <Grid ColumnSpacing="8" Height="30"><Grid.ColumnDefinitions><ColumnDefinition Width="15"/><ColumnDefinition Width="40"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Style="{StaticResource SoundIcon}" Data="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z M16 9a5 5 0 0 1 0 6 M19.364 18.364a9 9 0 0 0 0-12.728"/></Canvas></Viewbox>
+                                <TextBlock Grid.Column="1" Text="Volume" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource MutedInk}"/>
+                                <Slider Grid.Column="2" x:Name="VolumeSlider" Minimum="0" Maximum="100" StepFrequency="1" SmallChange="5" LargeChange="20" VerticalAlignment="Center" ValueChanged="MixChanged" AutomationProperties.Name="Overall volume"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                    <Grid Height="32" ColumnSpacing="4" Padding="2,0" Background="{ThemeResource KeyFill}" CornerRadius="5">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <Button x:Name="SoundButton" Style="{StaticResource QuietButton}" Click="SoundClick" AutomationProperties.Name="Play ambient sound" ToolTipService.ToolTip="Play ambient sound">
+                            <Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path x:Name="SoundGlyph" Fill="{ThemeResource AccentInk}" Stroke="{ThemeResource AccentInk}" StrokeThickness="2" StrokeLineJoin="Round"/></Canvas></Viewbox>
+                        </Button>
+                        <TextBlock Grid.Column="1" x:Name="SoundLabel" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource MutedInk}"/>
+                        <Button Grid.Column="2" x:Name="MixerButton" Style="{StaticResource QuietButton}" Click="MixerClick" AutomationProperties.Name="Sound mix" ToolTipService.ToolTip="Sound mix">
+                            <Viewbox Width="14" Height="14"><Canvas Width="24" Height="24"><Path x:Name="MixerGlyph" Style="{StaticResource SoundIcon}"/></Canvas></Viewbox>
+                        </Button>
+                    </Grid>
+                </StackPanel>
             </Grid>
             <app:Splitter x:Name="SidebarGrip" Width="7" Margin="0,0,-3,0" HorizontalAlignment="Right" Background="Transparent"
                           PointerPressed="GripPressed" PointerMoved="GripMoved" PointerReleased="GripReleased" PointerCaptureLost="GripLost"

@@ -42,6 +42,12 @@ Turn on **Notepad paper** from the title bar or the **View** menu for a cream pa
 
 **Rain** and **Snow** fall softly behind the text, in three layers of depth. They run on the graphics card, stay off when Windows animations are turned off, and are remembered between launches.
 
+## Ambient sound
+
+Press play at the foot of the sidebar to hear rain, snow, wind, and a distant city behind your writing. The chevron beside it opens the mix: a level for each sound and an overall volume. Play always resumes your last mix, which is remembered between launches; **View › Ambient sound** toggles it too.
+
+Every sound is generated as it plays, with no recordings, so it never repeats: hundreds of separate raindrops a second, gusts that rise and fall, snow sliding off a branch, and cars that pass from one ear to the other. Pausing fades out and then releases the sound device, so Texticle never holds it while it is quiet.
+
 ## Find your place
 
 Press **Ctrl+F** and start typing. Texticle brings the active match into view, highlights the word, and shows its position among the results. **Enter** advances and **Shift+Enter** goes back. Use **Ctrl+H** to replace one occurrence or all matches in the document.
@@ -142,4 +148,4 @@ toolkit for the installer.
 
 ## License
 
-MIT, see [LICENSE.txt](LICENSE.txt).
+MIT, see [LICENSE.txt](LICENSE.txt). Sound output uses [NAudio](https://github.com/naudio/NAudio) (MIT).

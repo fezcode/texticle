@@ -10,7 +10,7 @@
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <WindowsAppSdkDeploymentManagerInitialize>false</WindowsAppSdkDeploymentManagerInitialize>
     <!-- Single source of truth for the version; version.ps1 keeps forge.toml in step. -->
-    <Version>0.1.7</Version>
+    <Version>0.1.8</Version>
     <Company>Fezcode</Company>
     <Product>Texticle</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -24,10 +24,11 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
+    <PackageReference Include="NAudio.Wasapi" Version="3.4.0" />
   </ItemGroup>
   <Target Name="IncludeCompiledWinUIResources" AfterTargets="ComputeFilesToPublish">
     <ItemGroup>
-      <_EditorResources Include="$(TargetDir)$(AssemblyName).pri;$(TargetDir)*.xbf"/>
+      <_EditorResources Include="$(TargetDir)$(AssemblyName).pri;$(TargetDir)*.xbf" />
       <ResolvedFileToPublish Include="@(_EditorResources)" Exclude="@(ResolvedFileToPublish)">
         <RelativePath>%(Filename)%(Extension)</RelativePath>
         <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>

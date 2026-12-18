@@ -60,6 +60,16 @@ public sealed partial class MainWindow
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Texticle.ico"));
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(DragSurface);
+        // The title is centred on the window; keep it clear of whichever side is wider.
+        void FitTitle()
+        {
+            double side = Math.Max(Brand.ActualWidth + Brand.Margin.Left + Brand.Margin.Right + Menus.ActualWidth, CaptionArea.ActualWidth);
+            ChromeTitle.MaxWidth = Math.Max(0, Chrome.ActualWidth - 2 * (side + 12));
+        }
+        Chrome.SizeChanged += (_, _) => FitTitle();
+        Brand.SizeChanged += (_, _) => FitTitle();
+        Menus.SizeChanged += (_, _) => FitTitle();
+        CaptionArea.SizeChanged += (_, _) => FitTitle();
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Collapsed;
         Frame.PreferredMinimumWidth = 490;
         Frame.PreferredMinimumHeight = 370;

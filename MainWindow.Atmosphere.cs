@@ -190,6 +190,31 @@ public sealed partial class MainWindow
             SavePreferences();
         }), true);
         Root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => altAlone = false), true);
+
+        // Ctrl + wheel zooms the text, Ctrl + middle click resets it. Wheel steps are summed so a precise touchpad
+        // zooms one step per notch's worth of travel rather than once per tiny event.
+        int wheelTravel = 0;
+        Root.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler((_, e) =>
+        {
+            if ((e.KeyModifiers & Windows.System.VirtualKeyModifiers.Control) == 0) { wheelTravel = 0; return; }
+            var point = e.GetCurrentPoint(Root);
+            if (point.Properties.IsHorizontalMouseWheel) return;
+            e.Handled = true;
+            wheelTravel += point.Properties.MouseWheelDelta;
+            while (Math.Abs(wheelTravel) >= 120)
+            {
+                int step = Math.Sign(wheelTravel);
+                wheelTravel -= step * 120;
+                Zoom(step);
+            }
+        }), true);
+        Root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) =>
+        {
+            if ((e.KeyModifiers & Windows.System.VirtualKeyModifiers.Control) == 0) return;
+            if (!e.GetCurrentPoint(Root).Properties.IsMiddleButtonPressed) return;
+            e.Handled = true;
+            Zoom(0);
+        }), true);
         Activated += (_, e) => { if (e.WindowActivationState == WindowActivationState.Deactivated) altAlone = false; };
     }
 }

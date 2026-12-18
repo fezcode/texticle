@@ -22,7 +22,7 @@ public sealed partial class MainWindow
         string[]? Recent = null, string[]? Session = null, string? SessionActive = null,
         bool Preview = true, bool HisashiMenus = true, double SidebarWidth = 220,
         int FontWeight = 400, double LineHeight = 1.0, bool ScrollSync = true, bool HideMenusForHisashi = true, bool MenuBar = true,
-        bool Notepad = false, string Sky = "Clear");
+        bool Notepad = false, string Sky = "Clear", double[]? Sound = null, bool SoundMixer = false);
     private static readonly string preferencesFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "fezcode", "Texticle", "preferences.json");
     private string? workspacePath;
     private FileSystemWatcher? watcher;
@@ -52,6 +52,7 @@ public sealed partial class MainWindow
                 scrollSync = settings.ScrollSync; hideMenusForHisashi = settings.HideMenusForHisashi; menuBarShown = settings.MenuBar;
                 notepad = settings.Notepad;
                 sky = Enum.TryParse<Sky>(settings.Sky, out var weatherChoice) ? weatherChoice : Sky.Clear;
+                soundLevels = ReadSoundLevels(settings.Sound); soundMixerOpen = settings.SoundMixer;
                 sidebarWidth = double.IsFinite(settings.SidebarWidth) ? Math.Clamp(settings.SidebarWidth, 150, 900) : DefaultSidebarWidth;
                 uint rgb = settings.AppColor;
                 accent = Windows.UI.Color.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
@@ -90,7 +91,7 @@ public sealed partial class MainWindow
             File.WriteAllText(temporary, JsonSerializer.Serialize(new Preferences(workspacePath, wrap, fontSize, Root.RequestedTheme.ToString(),
                 glassAmount, fontName, rgb, spellCheck, showLineNumbers, indentWidth, autoIndent, autoSave, restoreSession,
                 recentFiles.ToArray(), sessionFiles.ToArray(), sessionActive, previewWanted, hisashiMenus, sidebarWidth,
-                fontWeight, lineHeight, scrollSync, hideMenusForHisashi, menuBarShown, notepad, sky.ToString())));
+                fontWeight, lineHeight, scrollSync, hideMenusForHisashi, menuBarShown, notepad, sky.ToString(), soundLevels, soundMixerOpen)));
             File.Move(temporary, preferencesFile, true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }

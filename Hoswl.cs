@@ -21,6 +21,9 @@ internal sealed class HoswlClient(Action<string> clicked)
     private NamedPipeClientStream? live;
     private string? menus;
 
+    /// <summary>Raised from a background thread when Hisashi accepts this app, and when the connection ends.</summary>
+    internal event Action<bool>? ConnectionChanged;
+
     internal void SetEnabled(bool on)
     {
         lock (gate)
@@ -85,13 +88,19 @@ internal sealed class HoswlClient(Action<string> clicked)
                 {
                     string? current;
                     lock (gate) { live = pipe; current = menus; }
+                    ConnectionChanged?.Invoke(true);
                     if (current != null) await Send(pipe, MenuLine(current));
                     await Read(pipe, token);
                 }
             }
             catch (OperationCanceledException) { }
             catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException or ObjectDisposedException or InvalidOperationException) { }
-            finally { lock (gate) live = null; }
+            finally
+            {
+                bool was;
+                lock (gate) { was = live != null; live = null; }
+                if (was) ConnectionChanged?.Invoke(false);
+            }
             try { await Task.Delay(3000, token); } catch (OperationCanceledException) { }
         }
     }

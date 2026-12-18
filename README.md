@@ -20,7 +20,7 @@ Each document opens in a tab. Markdown headings appear in the outline as you wri
 
 ## Markdown preview
 
-A Markdown file opens with a rendered preview beside it that follows your edits. Press **Ctrl+Shift+V** or use the preview button in the tab bar to hide or show it.
+A Markdown file opens with a rendered preview beside it that follows your edits. Press **Ctrl+Shift+V** or use the preview icon in the title bar to hide or show it. The preview scrolls with the text, and the text with the preview; turn this off under **Settings → Editor**.
 
 The preview is built to be safe with files you did not write. It draws headings, lists, tables, quotes, and code with native text controls: there is no browser engine, so HTML and scripts in a document appear as plain characters and never run. Images are not loaded from the network or from disk; the preview shows their description instead. Only `http`, `https`, and `mailto` links can be selected, and Texticle shows the full address and asks before opening one. Other link types, such as `file:` and app protocols, stay plain text.
 
@@ -35,6 +35,12 @@ On a dark page, text and highlight colors are adjusted so you can read them. The
 Find, replace, change case, and insert work in rich text and leave the formatting around a change alone. Line tools, Markdown commands, Convert, and line numbers are for plain text and are turned off. **Ctrl++** and **Ctrl+−** zoom the view without changing the document. Switching between light and dark clears the undo history of rich text documents.
 
 Texticle keeps text, formatting, links, pictures, simple tables, page size, and margins. It cannot keep headers, footers, footnotes, comments, or named styles. If a file has any of these, Texticle lists them before it first overwrites the file and offers to save a copy. Automatic saving starts after you have saved an RTF file once yourself. A damaged RTF file opens as source.
+
+## Paper, rain, and snow
+
+Turn on **Notepad paper** from the title bar or the **View** menu for a cream page with a rule under every row and a margin line. The rules follow wrapped lines and your line height.
+
+**Rain** and **Snow** fall softly behind the text, in three layers of depth. They run on the graphics card, stay off when Windows animations are turned off, and are remembered between launches.
 
 ## Find your place
 
@@ -54,7 +60,7 @@ The **Text** menu works on the selection, or on the word under the caret: change
 
 ## Make it yours
 
-Open **Settings** with **Ctrl+,**. In **Appearance**, choose a light, dark, or system theme, pick an accent color, and adjust the acrylic transparency. In **Editor**, choose a font and size, choose whether **Tab** inserts a tab or spaces, or turn on word wrap, line numbers, spell checking, and automatic saving. These choices apply to open documents and carry over to new ones. Preferences are stored in `%APPDATA%\fezcode\Texticle`.
+Open **Settings** with **Ctrl+,**. In **Appearance**, choose a light, dark, or system theme, pick an accent color, and adjust the acrylic transparency. In **Editor**, choose a font, size, weight, and line height, choose whether **Tab** inserts a tab or spaces, or turn on word wrap, line numbers, spell checking, and automatic saving. These choices apply to open documents and carry over to new ones. Preferences are stored in `%APPDATA%\fezcode\Texticle`.
 
 ## Working with files
 
@@ -97,9 +103,13 @@ If another program changes a file you have not edited, Texticle reloads it when 
 | Markdown preview | Ctrl+Shift+V |
 | Open Settings | Ctrl+, |
 
-## Hisashi menu bar
+## Menus and Hisashi
 
-When [Hisashi](https://github.com/fezcode/Hisashi) is running, Texticle publishes its menus to Hisashi’s menu bar over the hoswl protocol, and a command chosen there runs in the Texticle window. Turn this off under **Settings → Editor → Menus in the Hisashi menu bar**.
+The icons beside the window buttons find text, turn on notepad paper, the Markdown preview, rain, and snow, show information about Texticle, open Settings, and create, open, and save files.
+
+When [Hisashi](https://github.com/fezcode/Hisashi) is running, Texticle publishes its menus to Hisashi’s menu bar over the hoswl protocol, and a command chosen there runs in the Texticle window. Texticle then hides its own menu bar; turn that off under **Settings → Editor → Hide the menu bar while Hisashi shows it**. Turn off the Hisashi menus entirely under **Menus in the Hisashi menu bar**.
+
+While the menus are in the window, press **Alt** on its own to hide or show the menu bar.
 
 ## Install
 

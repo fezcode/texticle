@@ -42,7 +42,7 @@ public sealed partial class MainWindow
 
     private RichSurface CreateRich(EditorDocument doc, byte[] rtf, bool dirty = false, double zoom = 1)
     {
-        var surface = new RichSurface(rtf, Root.ActualTheme != ElementTheme.Light, dirty) { Zoom = zoom };
+        var surface = new RichSurface(rtf, PageIsDark, dirty) { Zoom = zoom };
         bool Shown() => displayed == doc && doc.Editor == surface;
         surface.Loaded += () =>
         {
@@ -86,7 +86,7 @@ public sealed partial class MainWindow
     {
         foreach (var doc in documents)
         {
-            if (doc.Rich is not { } rich) continue;
+            if (doc.Rich is not { } rich || rich.IsDark == PageIsDark) continue;
             bool focused = rich.Box.FocusState != FocusState.Unfocused;
             int start = rich.SelectionStart, length = rich.SelectionLength;
             var page = CreateRich(doc, rich.Save(), rich.IsDirty, rich.Zoom);

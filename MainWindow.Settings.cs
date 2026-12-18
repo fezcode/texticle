@@ -11,12 +11,11 @@ public sealed partial class MainWindow
     private bool spellCheck;
     private bool showLineNumbers;
 
-    private async void SettingsClick(object sender, RoutedEventArgs e) => await Run(ShowSettings);
 
     private async Task ShowSettings()
     {
         var options = new EditorOptions(Root.RequestedTheme, accent, glassAmount, fontName, fontSize, wrap, spellCheck, showLineNumbers,
-            indentWidth, autoIndent, autoSave, restoreSession, previewWanted, hisashiMenus);
+            indentWidth, autoIndent, autoSave, restoreSession, previewWanted, hisashiMenus, fontWeight, lineHeight, scrollSync, hideMenusForHisashi);
         var dialog = new SettingsDialog(options, acrylic != null, ApplySettings) { XamlRoot = Root.XamlRoot, RequestedTheme = options.Theme };
         await dialog.ShowAsync();
         SavePreferences();
@@ -39,6 +38,9 @@ public sealed partial class MainWindow
         autoSave = settings.AutoSave;
         if (previewWanted != settings.Preview) { previewItem.IsChecked = previewWanted = settings.Preview; UpdatePreviewLayout(); }
         if (hisashiMenus != settings.Hisashi) { hisashiMenus = settings.Hisashi; hoswl?.SetEnabled(hisashiMenus); }
+        hideMenusForHisashi = settings.HideMenus;
+        scrollSync = settings.ScrollSync;
+        UpdateMenuBar();
         if (!autoSave) autoSaveTimer.Stop();
         else if (documents.Any(d => d.IsDirty && d.FilePath != null)) autoSaveTimer.Start();
         if (showLineNumbers != settings.LineNumbers)
@@ -47,7 +49,9 @@ public sealed partial class MainWindow
             UpdateGutter();
         }
         UpdateTitle();
-        if (!recolor && fontName == settings.Family && fontSize == settings.Size && wrap == settings.Wrap && spellCheck == settings.SpellCheck) return;
+        if (!recolor && fontName == settings.Family && fontSize == settings.Size && wrap == settings.Wrap && spellCheck == settings.SpellCheck &&
+            fontWeight == settings.Weight && lineHeight == settings.LineHeight) return;
+        fontWeight = settings.Weight; lineHeight = settings.LineHeight;
         fontName = settings.Family; fontSize = settings.Size;
         wrapItem.IsChecked = wrap = settings.Wrap;
         spellCheck = settings.SpellCheck;
@@ -79,8 +83,7 @@ public sealed partial class MainWindow
         }
         UpdateTheme("Default", true);
         UpdateTheme("Light", false);
-        TintStart.Color = Shade(accent, 0, 1, 68);
-        TintEnd.Color = Shade(accent, 225, 0.55, 36);
+        SetWash(Shade(accent, 0, 1, 68), Shade(accent, 225, 0.55, 36));
         PaperLight.Color = Shade(accent, 255, 0.5, 240);
         PaperShade.Color = Shade(accent, 25, 0.70, 220);
     }

@@ -54,6 +54,7 @@ internal static class DocumentText
             text = encoding.GetString(bytes);
         }
         if (text.Contains('\0')) throw new InvalidDataException("This file contains binary data. Open a plain-text file instead.");
+        if (HasStandIn(text)) throw new InvalidDataException("This file contains characters Texticle reserves for its own use, so it can’t be edited without changing them.");
         return new(text, encoding, Convert.ToHexString(SHA256.HashData(bytes)));
     }
 
@@ -91,6 +92,45 @@ internal static class DocumentText
     }
 
     internal static string EditorText(string text) => text.Replace("\r\n", "\r").Replace('\n', '\r');
+
+    // The editor changes these characters into spaces or line breaks. They are held as private-use stand-ins while editing.
+    private static readonly char[] Fragile = ['\a', '\u2028', '\u2029', ..Enumerable.Range(0xFDD0, 32).Select(c => (char)c),
+        '\uFFF9', '\uFFFA', '\uFFFB', '\uFFFC', '\uFFFE', '\uFFFF'];
+    private const int StandIn = 0x10FC00;
+
+    private static bool HasStandIn(string text)
+    {
+        for (int i = 0; i + 1 < text.Length; i++)
+            if (char.IsSurrogatePair(text[i], text[i + 1]) && char.ConvertToUtf32(text[i], text[i + 1]) is >= StandIn and < StandIn + 64) return true;
+        return false;
+    }
+
+    /// <summary>The text as the editor can hold it without changing it.</summary>
+    internal static string Shield(string text)
+    {
+        if (text.AsSpan().IndexOfAny(Fragile) < 0) return text;
+        var output = new StringBuilder(text.Length + 16);
+        foreach (char c in text)
+        {
+            int at = Array.IndexOf(Fragile, c);
+            if (at < 0) output.Append(c); else output.Append(char.ConvertFromUtf32(StandIn + at));
+        }
+        return output.ToString();
+    }
+
+    /// <summary>Puts back the characters <see cref="Shield"/> stood in for.</summary>
+    internal static string Unshield(string text)
+    {
+        if (!HasStandIn(text)) return text;
+        var output = new StringBuilder(text.Length);
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (i + 1 < text.Length && char.IsSurrogatePair(text[i], text[i + 1]) && char.ConvertToUtf32(text[i], text[i + 1]) - StandIn is >= 0 and < 64 and var at && at < Fragile.Length)
+            { output.Append(Fragile[at]); i++; }
+            else output.Append(text[i]);
+        }
+        return output.ToString();
+    }
 
     internal static string LineEnding(string text)
     {

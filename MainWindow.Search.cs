@@ -28,6 +28,7 @@ public sealed partial class MainWindow
         Query.Focus(FocusState.Programmatic);
         Query.SelectAll();
         PreviewMatch();
+        RefreshToolbar();
     }
 
     private void FindSelection()
@@ -45,6 +46,7 @@ public sealed partial class MainWindow
         searchOpen = false;
         ClearMatch();
         SetPanel(SearchPanel, false);
+        RefreshToolbar();
         FocusEditor();
     }
 
@@ -141,7 +143,7 @@ public sealed partial class MainWindow
     private void ApplyMatchBrush(TextSurface editor)
     {
         string theme = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast ? "HighContrast" :
-            Root.ActualTheme == ElementTheme.Light ? "Light" : "Default";
+            Desk.ActualTheme == ElementTheme.Light ? "Light" : "Default";
         var palette = (ResourceDictionary)Root.Resources.ThemeDictionaries[theme];
         var brush = (SolidColorBrush)palette["FindHighlight"];
         editor.SetHighlight(brush, brush);
@@ -149,21 +151,8 @@ public sealed partial class MainWindow
 
     private static void RevealMatch(TextSurface surface, int start, int length)
     {
-        if (surface is RichSurface rich) { rich.Reveal(); return; }
-        var editor = ((PlainSurface)surface).Box;
-        editor.UpdateLayout();
-        if (VisualTreeHelper.GetChildrenCount(editor) == 0 ||
-            VisualTreeHelper.GetChild(editor, 0) is not FrameworkElement template ||
-            template.FindName("ContentElement") is not ScrollViewer scroll) return;
-        var first = editor.GetRectFromCharacterIndex(start, false);
-        var last = editor.GetRectFromCharacterIndex(start + length - 1, true);
-        double left = Math.Min(first.X, last.X), right = Math.Max(first.X, last.X);
-        double? x = null, y = null;
-        if (left < scroll.HorizontalOffset || right > scroll.HorizontalOffset + scroll.ViewportWidth)
-            x = Math.Clamp(left - 12, 0, scroll.ScrollableWidth);
-        if (first.Top < scroll.VerticalOffset || last.Bottom > scroll.VerticalOffset + scroll.ViewportHeight)
-            y = Math.Clamp(first.Top - scroll.ViewportHeight / 3, 0, scroll.ScrollableHeight);
-        if (x.HasValue || y.HasValue) scroll.ChangeView(x, y, null, disableAnimation: true);
+        if (surface is RichSurface rich) rich.Reveal();
+        else ((PlainSurface)surface).Reveal();
     }
 
     /// <summary>In pattern mode the replacement understands $1 groups and \n, \t escapes; otherwise it is used as typed.</summary>

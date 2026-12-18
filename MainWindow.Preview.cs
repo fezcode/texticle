@@ -26,7 +26,7 @@ public sealed partial class MainWindow
     private Brush ThemeBrush(string key)
     {
         string theme = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast ? "HighContrast" :
-            Root.ActualTheme == ElementTheme.Light ? "Light" : "Default";
+            Desk.ActualTheme == ElementTheme.Light ? "Light" : "Default";
         return (Brush)((ResourceDictionary)Root.Resources.ThemeDictionaries[theme])[key];
     }
 
@@ -34,6 +34,7 @@ public sealed partial class MainWindow
     {
         previewItem.IsChecked = previewWanted = on;
         UpdatePreviewLayout();
+        RefreshToolbar();
         SavePreferences();
         if (on && displayed is { } doc && !IsMarkdown(doc)) Note("The preview appears for Markdown (.md) files");
     }
@@ -42,7 +43,6 @@ public sealed partial class MainWindow
     private void UpdatePreviewLayout()
     {
         bool markdown = displayed is { } doc && IsMarkdown(doc);
-        PreviewButton.Visibility = markdown ? Visibility.Visible : Visibility.Collapsed;
         bool show = markdown && previewWanted && displayed is { ShowStartSurface: false } && Root.ActualWidth >= 700;
         if (show == (PreviewPane.Visibility == Visibility.Visible)) return;
         PreviewPane.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
@@ -84,7 +84,6 @@ public sealed partial class MainWindow
         if (await dialog.ShowAsync() == ContentDialogResult.Primary) await Windows.System.Launcher.LaunchUriAsync(safe);
     }
 
-    private void PreviewClick(object sender, RoutedEventArgs e) => SetPreview(!previewWanted);
 
     // ---- Sidebar width ----
 

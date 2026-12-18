@@ -152,9 +152,8 @@
         </Grid.Resources>
         <Grid.RowDefinitions><RowDefinition Height="40"/><RowDefinition Height="*"/><RowDefinition Height="26"/></Grid.RowDefinitions>
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-        <Grid Grid.RowSpan="3" Grid.ColumnSpan="2" IsHitTestVisible="False">
-            <Grid.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.85"><GradientStop x:Name="TintStart" Offset="0"/><GradientStop Color="Transparent" Offset="0.53"/><GradientStop x:Name="TintEnd" Offset="1"/></LinearGradientBrush></Grid.Background>
-        </Grid>
+        <!-- The window's colour wash, drawn with dithering so it has no bands -->
+        <Image x:Name="Wash" Grid.RowSpan="3" Grid.ColumnSpan="2" Stretch="Fill" IsHitTestVisible="False"/>
 
         <!-- Title bar: brand, menus, drag area, caption buttons -->
         <Grid x:Name="Chrome" Grid.ColumnSpan="2" BorderBrush="{ThemeResource Rule}" BorderThickness="0,0,0,1">
@@ -173,7 +172,7 @@
                 <TextBlock x:Name="ChromeTitle" Foreground="{ThemeResource MutedInk}" FontSize="12" Margin="8,0" VerticalAlignment="Center" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </Grid>
             <StackPanel Grid.Column="3" Orientation="Horizontal">
-                <Button Click="SettingsClick" Style="{StaticResource CaptionButton}" Width="40" AutomationProperties.Name="Settings" ToolTipService.ToolTip="Settings (Ctrl+,)"><FontIcon Glyph="&#xE713;" FontSize="15"/></Button>
+                <StackPanel x:Name="TitleTools" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <Button Style="{StaticResource CaptionButton}" Click="MinimizeClick" AutomationProperties.Name="Minimize" ToolTipService.ToolTip="Minimize"><FontIcon Glyph="&#xE921;" FontSize="10"/></Button>
                 <Button Style="{StaticResource CaptionButton}" Click="MaximizeClick" AutomationProperties.Name="Maximize" ToolTipService.ToolTip="Maximize" x:Name="MaximizeButton"><FontIcon Glyph="&#xE922;" FontSize="10" x:Name="MaximizeGlyph"/></Button>
                 <Button Style="{StaticResource CaptionButton}" Click="CloseWindowClick" AutomationProperties.Name="Close window" ToolTipService.ToolTip="Close window"><FontIcon Glyph="&#xE8BB;" FontSize="10"/></Button>
@@ -228,8 +227,10 @@
         </Grid>
 
         <!-- Documents -->
-        <Grid Grid.Row="1" Grid.Column="1" Background="{ThemeResource PagePaper}">
+        <Grid x:Name="Desk" Grid.Row="1" Grid.Column="1" Background="{ThemeResource PagePaper}">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <!-- Notepad paper -->
+            <Border x:Name="Paper" Grid.RowSpan="4" Background="#FDFBF7" Visibility="Collapsed"/>
             <Grid x:Name="PageHeading" Height="34" Padding="3,0,4,0" ColumnSpacing="3" Background="{ThemeResource ToolbarPaper}" BorderBrush="{ThemeResource Rule}" BorderThickness="0,0,0,1">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <Button Click="SidebarClick" Style="{StaticResource QuietButton}" AutomationProperties.Name="Toggle sidebar" ToolTipService.ToolTip="Toggle sidebar (Ctrl+B)"><FontIcon Glyph="&#xE700;" FontSize="14"/></Button>
@@ -245,10 +246,6 @@
                     </DataTemplate></ListView.ItemTemplate>
                 </ListView>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
-                    <Button x:Name="PreviewButton" Visibility="Collapsed" Style="{StaticResource QuietButton}" Click="PreviewClick" AutomationProperties.Name="Toggle Markdown preview" ToolTipService.ToolTip="Markdown preview (Ctrl+Shift+V)"><FontIcon Glyph="&#xE8A1;" FontSize="14"/></Button>
-                    <Button Style="{StaticResource QuietButton}" Click="NewClick" AutomationProperties.Name="New document" ToolTipService.ToolTip="New document (Ctrl+N)"><FontIcon Glyph="&#xE710;" FontSize="13"/></Button>
-                    <Button Style="{StaticResource QuietButton}" Click="FindClick" AutomationProperties.Name="Find text" ToolTipService.ToolTip="Find (Ctrl+F)"><FontIcon Glyph="&#xE721;" FontSize="14"/></Button>
-                    <Button Style="{StaticResource QuietButton}" Click="SaveClick" AutomationProperties.Name="Save file" ToolTipService.ToolTip="Save (Ctrl+S)"><FontIcon Glyph="&#xE74E;" FontSize="14"/></Button>
                 </StackPanel>
             </Grid>
             <Border x:Name="SearchPanel" Visibility="Collapsed" Grid.Row="1" Background="{ThemeResource ToolbarPaper}" BorderBrush="{ThemeResource Rule}" BorderThickness="0,0,0,1" Padding="8,4">
@@ -277,16 +274,22 @@
                 </ScrollViewer>
             </Border>
 
+            <!-- Rain or snow, behind the text -->
+            <Grid x:Name="Weather" Grid.Row="3" IsHitTestVisible="False"/>
+
             <Grid Grid.Row="3" x:Name="Page" Padding="14,8,0,2">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="PreviewColumn" Width="0"/></Grid.ColumnDefinitions>
                 <!-- Rendered Markdown. Native text only: nothing in a document is executed, fetched or opened without asking. -->
                 <Border x:Name="PreviewPane" Grid.Column="1" Visibility="Collapsed" Margin="0,-8,0,-2" BorderBrush="{ThemeResource Rule}" BorderThickness="1,0,0,0">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" Padding="18,12,22,16">
+                    <ScrollViewer x:Name="PreviewScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" Padding="18,12,22,16">
                         <StackPanel x:Name="PreviewBody" MaxWidth="820" HorizontalAlignment="Left"/>
                     </ScrollViewer>
                 </Border>
                 <Grid x:Name="EditorHost">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <!-- Notepad paper: a rule under each row and a margin line -->
+                    <Canvas x:Name="Rules" Grid.ColumnSpan="2" Margin="-14,0,0,0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw"/>
+                    <Rectangle x:Name="MarginRule" Grid.Column="1" Width="1" Fill="#EDA9B4" HorizontalAlignment="Left" Margin="-7,-8,0,-2" Visibility="Collapsed" IsHitTestVisible="False"/>
                     <Grid x:Name="Gutter" Visibility="Collapsed" IsHitTestVisible="False" Margin="0,0,10,0"
                           AutomationProperties.AccessibilityView="Raw">
                         <Grid.Resources>

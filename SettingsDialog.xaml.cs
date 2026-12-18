@@ -8,7 +8,7 @@ namespace Texticle;
 
 internal sealed record EditorOptions(ElementTheme Theme, Color Accent, int Glass, string Family, int Size, bool Wrap, bool SpellCheck, bool LineNumbers,
     int Indent = 0, bool AutoIndent = true, bool AutoSave = false, bool RestoreSession = true,
-    bool Preview = true, bool Hisashi = true)
+    bool Preview = true, bool Hisashi = true, int Weight = 400, double LineHeight = 1.0, bool ScrollSync = true, bool HideMenus = true)
 {
     internal const string DefaultFont = "Editor default";
     internal const int MinSize = 8, MaxSize = 72;
@@ -41,6 +41,11 @@ public sealed partial class SettingsDialog : ContentDialog
         SessionSwitch.IsOn = initial.RestoreSession;
         PreviewSwitch.IsOn = initial.Preview;
         HisashiSwitch.IsOn = initial.Hisashi;
+        HideMenusSwitch.IsOn = initial.HideMenus;
+        HideMenusSwitch.IsEnabled = initial.Hisashi;
+        ScrollSyncSwitch.IsOn = initial.ScrollSync;
+        WeightChoice.SelectedIndex = initial.Weight switch { 300 => 0, 500 => 2, 600 => 3, _ => 1 };
+        SpacingSlider.Value = initial.LineHeight;
         foreach (var (name, rgb) in new[] { ("Iris", 0x9F8EEF), ("Ocean", 0x3E87D8), ("Jade", 0x399E87),
             ("Amber", 0xCC923A), ("Coral", 0xD77778), ("Graphite", 0x84909C) })
         {
@@ -72,7 +77,11 @@ public sealed partial class SettingsDialog : ContentDialog
         AutoSaveSwitch.Toggled += (_, _) => Change(options with { AutoSave = AutoSaveSwitch.IsOn });
         SessionSwitch.Toggled += (_, _) => Change(options with { RestoreSession = SessionSwitch.IsOn });
         PreviewSwitch.Toggled += (_, _) => Change(options with { Preview = PreviewSwitch.IsOn });
-        HisashiSwitch.Toggled += (_, _) => Change(options with { Hisashi = HisashiSwitch.IsOn });
+        HisashiSwitch.Toggled += (_, _) => { HideMenusSwitch.IsEnabled = HisashiSwitch.IsOn; Change(options with { Hisashi = HisashiSwitch.IsOn }); };
+        HideMenusSwitch.Toggled += (_, _) => Change(options with { HideMenus = HideMenusSwitch.IsOn });
+        ScrollSyncSwitch.Toggled += (_, _) => Change(options with { ScrollSync = ScrollSyncSwitch.IsOn });
+        WeightChoice.SelectionChanged += (_, _) => Change(options with { Weight = WeightChoice.SelectedIndex switch { 0 => 300, 2 => 500, 3 => 600, _ => 400 } });
+        SpacingSlider.ValueChanged += (_, e) => Change(options with { LineHeight = Math.Round(e.NewValue, 1) });
     }
 
     private void SectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
@@ -128,5 +137,8 @@ public sealed partial class SettingsDialog : ContentDialog
         GlassValue.Text = $"{options.Glass}%";
         FontSample.FontFamily = EditorOptions.Typeface(options.Family);
         FontSample.FontSize = options.Size;
+        FontSample.FontWeight = new Windows.UI.Text.FontWeight { Weight = (ushort)options.Weight };
+        FontSample.LineHeight = options.Size * 1.33 * options.LineHeight;
+        SpacingValue.Text = options.LineHeight.ToString("0.0×");
     }
 }

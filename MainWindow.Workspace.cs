@@ -20,7 +20,9 @@ public sealed partial class MainWindow
         string? FontFamily = null, uint AppColor = 0x9F8EEF, bool SpellCheck = false, bool LineNumbers = false,
         int IndentWidth = 0, bool AutoIndent = true, bool AutoSave = false, bool RestoreSession = true,
         string[]? Recent = null, string[]? Session = null, string? SessionActive = null,
-        bool Preview = true, bool HisashiMenus = true, double SidebarWidth = 220);
+        bool Preview = true, bool HisashiMenus = true, double SidebarWidth = 220,
+        int FontWeight = 400, double LineHeight = 1.0, bool ScrollSync = true, bool HideMenusForHisashi = true, bool MenuBar = true,
+        bool Notepad = false, string Sky = "Clear");
     private static readonly string preferencesFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "fezcode", "Texticle", "preferences.json");
     private string? workspacePath;
     private FileSystemWatcher? watcher;
@@ -45,6 +47,11 @@ public sealed partial class MainWindow
                 sessionFiles = (settings.Session ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
                 sessionActive = settings.SessionActive;
                 previewWanted = settings.Preview; hisashiMenus = settings.HisashiMenus;
+                fontWeight = settings.FontWeight is 300 or 400 or 500 or 600 ? settings.FontWeight : 400;
+                lineHeight = double.IsFinite(settings.LineHeight) ? Math.Round(Math.Clamp(settings.LineHeight, 1, 2.5), 1) : 1;
+                scrollSync = settings.ScrollSync; hideMenusForHisashi = settings.HideMenusForHisashi; menuBarShown = settings.MenuBar;
+                notepad = settings.Notepad;
+                sky = Enum.TryParse<Sky>(settings.Sky, out var weatherChoice) ? weatherChoice : Sky.Clear;
                 sidebarWidth = double.IsFinite(settings.SidebarWidth) ? Math.Clamp(settings.SidebarWidth, 150, 900) : DefaultSidebarWidth;
                 uint rgb = settings.AppColor;
                 accent = Windows.UI.Color.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
@@ -57,6 +64,9 @@ public sealed partial class MainWindow
         wrapItem.IsChecked = wrap;
         lineNumbersItem.IsChecked = showLineNumbers;
         previewItem.IsChecked = previewWanted;
+        rainItem.IsChecked = sky == Sky.Rain; snowItem.IsChecked = sky == Sky.Snow;
+        UpdateMenuBar();
+        if (notepad) SetNotepad(true);
         Sidebar.Width = sidebarWidth;
         darkItem.IsChecked = Root.ActualTheme == ElementTheme.Dark;
         RefreshRecentMenu();
@@ -79,7 +89,8 @@ public sealed partial class MainWindow
             }
             File.WriteAllText(temporary, JsonSerializer.Serialize(new Preferences(workspacePath, wrap, fontSize, Root.RequestedTheme.ToString(),
                 glassAmount, fontName, rgb, spellCheck, showLineNumbers, indentWidth, autoIndent, autoSave, restoreSession,
-                recentFiles.ToArray(), sessionFiles.ToArray(), sessionActive, previewWanted, hisashiMenus, sidebarWidth)));
+                recentFiles.ToArray(), sessionFiles.ToArray(), sessionActive, previewWanted, hisashiMenus, sidebarWidth,
+                fontWeight, lineHeight, scrollSync, hideMenusForHisashi, menuBarShown, notepad, sky.ToString())));
             File.Move(temporary, preferencesFile, true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }

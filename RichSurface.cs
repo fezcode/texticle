@@ -39,6 +39,7 @@ public sealed partial class RichSurface : TextSurface
 
     internal RichEditBox Box { get; }
     internal bool Ready { get; private set; }
+    internal bool IsDark => dark;
     internal bool IsDirty => dirty;
     /// <summary>Counts changes, so a save can tell whether more arrived while it was writing.</summary>
     internal int Version { get; private set; }
@@ -168,7 +169,7 @@ public sealed partial class RichSurface : TextSurface
         shown = OnDark(colour, fill);
         // Two colours must never share a display colour, or saving could not tell them apart.
         while (shown == Ink || originals.TryGetValue(shown, out int other) && other != colour)
-            shown = (shown & 255) > 0 ? shown - 1 : shown + 0x1FF;
+            shown = ((shown & 255) > 0 ? shown - 1 : shown + 0x1FF) & 0xFFFFFF;
         originals[shown] = colour;
         return shownAs[(colour, fill)] = shown;
     }

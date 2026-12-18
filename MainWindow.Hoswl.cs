@@ -18,6 +18,7 @@ public sealed partial class MainWindow
             // Only ids this window published map to anything; an unknown id is ignored.
             if (hoswlActions.TryGetValue(id, out var action)) await Run(action);
         }));
+        hoswl.ConnectionChanged += connected => DispatcherQueue.TryEnqueue(() => { hisashiConnected = connected; UpdateMenuBar(); });
         PublishMenus();
         hoswl.SetEnabled(hisashiMenus);
     }

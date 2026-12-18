@@ -82,7 +82,9 @@ public sealed partial class MainWindow
             else { start = 0; length = text.Length; whole = true; }
             if (length == 0) { Note("Select some text first"); return; }
         }
-        string after = change(text.Substring(start, length));
+        string before = text.Substring(start, length);
+        // Plain text holds stand-ins for a few characters; the tools see the real ones.
+        string after = editor is PlainSurface ? DocumentText.Shield(change(DocumentText.Unshield(before))) : change(before);
         if (editor is RichSurface rich && after.Length == length)
         {
             rich.Recase(start, after);
@@ -104,28 +106,7 @@ public sealed partial class MainWindow
     private static void RevealRange(TextSurface surface, int start, int length)
     {
         if (surface is RichSurface rich) { rich.Reveal(); return; }
-        var editor = ((PlainSurface)surface).Box;
-        editor.UpdateLayout();
-        if (VisualTreeHelper.GetChildrenCount(editor) == 0 ||
-            VisualTreeHelper.GetChild(editor, 0) is not FrameworkElement template ||
-            template.FindName("ContentElement") is not ScrollViewer scroll || scroll.ViewportHeight <= 0) return;
-        string text = editor.Text;
-        Rect At(int index)
-        {
-            if (text.Length == 0) return new Rect(0, 0, 0, editor.FontSize * 1.35);
-            if (index < text.Length) return editor.GetRectFromCharacterIndex(index, false);
-            var last = editor.GetRectFromCharacterIndex(text.Length - 1, true);
-            return text[^1] == '\r' ? new Rect(0, last.Bottom, 0, last.Height) : last;
-        }
-        Rect first = At(start), caret = At(start + length);
-        double top = Math.Min(first.Top, caret.Top), bottom = Math.Max(first.Bottom, caret.Bottom);
-        if (bottom - top > scroll.ViewportHeight) bottom = top + first.Height;
-        double? x = null, y = null;
-        if (top < scroll.VerticalOffset) y = Math.Max(0, top - 24);
-        else if (bottom > scroll.VerticalOffset + scroll.ViewportHeight) y = Math.Min(scroll.ScrollableHeight, bottom - scroll.ViewportHeight + 24);
-        if (caret.X < scroll.HorizontalOffset || caret.X > scroll.HorizontalOffset + scroll.ViewportWidth - 8)
-            x = Math.Clamp(caret.X - 48, 0, scroll.ScrollableWidth);
-        if (x.HasValue || y.HasValue) scroll.ChangeView(x, y, null, disableAnimation: true);
+        ((PlainSurface)surface).Reveal();
     }
 
     // ---- Selection colour ----

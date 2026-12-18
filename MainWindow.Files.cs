@@ -65,7 +65,7 @@ public sealed partial class MainWindow
         string snapshot = doc.Editor.Text;
         if (!samePath && RtfFile.HasExtension(path) && !snapshot.StartsWith("{\\rtf", StringComparison.Ordinal))
         {
-            byte[] rtf = NewRtf(snapshot);
+            byte[] rtf = NewRtf(DocumentText.Unshield(snapshot));
             string hash = await DocumentText.WriteAsync(path, rtf, expectedHash);
             doc.FilePath = path;
             Fill(doc, new DiskText("", DocumentText.Ansi, hash, rtf));
@@ -74,7 +74,7 @@ public sealed partial class MainWindow
             FocusEditor();
             return true;
         }
-        string content = snapshot == doc.Baseline && !doc.FormatChanged ? doc.Original : DocumentText.EditorText(snapshot).Replace("\r", doc.EndOfLine);
+        string content = snapshot == doc.Baseline && !doc.FormatChanged ? doc.Original : DocumentText.Unshield(DocumentText.EditorText(snapshot)).Replace("\r", doc.EndOfLine);
         string fingerprint = await DocumentText.WriteAsync(path, content, doc.Encoding, expectedHash);
         doc.FilePath = path; doc.Hash = fingerprint; doc.Original = content; doc.Baseline = snapshot;
         doc.FormatChanged = false;

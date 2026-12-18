@@ -165,8 +165,6 @@
         <!-- Title bar: brand, menus, drag area, caption buttons -->
         <Grid x:Name="Chrome" Grid.ColumnSpan="2" BorderBrush="{ThemeResource Rule}" BorderThickness="0,0,0,1">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <!-- Centred on the whole window, not on the gap between the menus and the tools; drawn first so the buttons stay on top. -->
-            <TextBlock x:Name="ChromeTitle" Grid.ColumnSpan="4" IsHitTestVisible="False" Foreground="{ThemeResource MutedInk}" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Center" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
             <StackPanel x:Name="Brand" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center" Margin="12,0,4,0">
                 <Viewbox Width="18" Height="18" VerticalAlignment="Center">
                     <Canvas Width="26" Height="26">
@@ -175,6 +173,7 @@
                     </Canvas>
                 </Viewbox>
                 <TextBlock Text="Texticle" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" CharacterSpacing="-20"/>
+                <TextBlock x:Name="ChromeTitle" Margin="6,1,0,0" MaxWidth="280" Foreground="{ThemeResource MutedInk}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
             <MenuBar x:Name="Menus" Grid.Column="1" VerticalAlignment="Center" Background="Transparent"/>
             <Grid Grid.Column="2" x:Name="DragSurface" Background="Transparent"/>
